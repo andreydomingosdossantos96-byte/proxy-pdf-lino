@@ -38,6 +38,9 @@
       </div>
     </header>
 
+    <div class="demo" data-testmode hidden>
+      <p><strong>Site em modo teste.</strong> Os clientes veem a faixa “versão de teste” e os pedidos chegam marcados como TESTE. Quando terminar de trocar preços e fotos, é só pedir para tirar.</p>
+    </div>
     <div class="demo" data-demo hidden>
       <strong>Modo demonstração.</strong> O que você mudar aqui fica salvo só neste navegador. Para publicar de verdade, conecte o Supabase (veja o LEIA-ME).
       <button type="button" data-reset-demo>Restaurar exemplo</button>
@@ -117,6 +120,15 @@
           </fieldset>
 
           <div class="savebar"><button class="btn btn--primary btn--block" type="submit"><span>Salvar ajustes</span></button></div>
+        </form>
+
+        <form class="settings settings--pw" data-password novalidate hidden>
+          <fieldset class="card">
+            <legend>Sua senha</legend>
+            <label class="field"><span>Nova senha <small>mínimo 8 caracteres</small></span><input type="password" name="pw" autocomplete="new-password" minlength="8" required /></label>
+            <label class="field"><span>Repita a nova senha</span><input type="password" name="pw2" autocomplete="new-password" minlength="8" required /></label>
+            <button class="btn btn--ink btn--block" type="submit"><span>Trocar senha</span></button>
+          </fieldset>
         </form>
       </section>
     </main>

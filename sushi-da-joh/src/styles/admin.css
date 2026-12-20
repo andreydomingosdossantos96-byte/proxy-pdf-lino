@@ -182,3 +182,6 @@
   .editor__head { padding-top: calc(14px + env(safe-area-inset-top)); }
   .demo { margin: 12px 14px 0; }
 }
+
+/* trocar senha */
+.settings--pw { margin-top: 18px; }

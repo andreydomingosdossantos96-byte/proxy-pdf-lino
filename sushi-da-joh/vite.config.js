@@ -8,10 +8,10 @@ process.env.VITE_SITE_URL ||= process.env.VERCEL_PROJECT_PRODUCTION_URL
 
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env };
-  const demo = !(env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY);
+  const demo = !(env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY) || env.VITE_TEST_MODE === '1';
   return {
     plugins: [{
-      // Sem Supabase o site é só demonstração: pede para o Google não indexar.
+      // Em modo teste (sem Supabase ou VITE_TEST_MODE=1) pede para o Google não indexar.
       name: 'demo-noindex',
       transformIndexHtml: (html) => (demo && !html.includes('name="robots"')
         ? html.replace('</head>', '  <meta name="robots" content="noindex" />\n</head>')

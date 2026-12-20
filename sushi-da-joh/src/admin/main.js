@@ -6,6 +6,7 @@ import '../styles/admin.css';
 
 import logoSvg from '../assets/logo.svg?raw';
 import { createAdminStore } from '../lib/store.js';
+import { TEST_MODE } from '../config.js';
 import { compressImage } from '../lib/image.js';
 import { esc, money, safeImg, digits, formatPhone, openState, hoursText, DAY_SHORT } from '../lib/format.js';
 
@@ -58,6 +59,8 @@ async function showApp(session) {
   $('[data-app]').hidden = false;
   $('[data-user]').textContent = store.mode === 'demo' ? 'modo demonstração' : session?.user?.email || '';
   $('[data-demo]').hidden = store.mode !== 'demo';
+  $('[data-testmode]').hidden = store.mode === 'demo' || !TEST_MODE;
+  $('[data-password]').hidden = store.mode === 'demo';
   await reload();
 }
 
@@ -489,6 +492,21 @@ sForm.addEventListener('submit', async (e) => {
   try {
     data.settings = await guard(() => store.saveSettings(s), 'Ajustes salvos. Já estão no site!');
     fillSettings();
+  } catch { /* aviso já mostrado */ } finally { btn.disabled = false; }
+});
+
+/* ---------------- senha ---------------- */
+$('[data-password]').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget;
+  const pw = f.elements.pw.value;
+  if (pw.length < 8) { toast('A senha precisa ter pelo menos 8 caracteres.', 'error'); f.elements.pw.focus(); return; }
+  if (pw !== f.elements.pw2.value) { toast('As duas senhas não são iguais.', 'error'); f.elements.pw2.focus(); return; }
+  const btn = $('button[type=submit]', f);
+  btn.disabled = true;
+  try {
+    await guard(() => store.changePassword(pw), 'Senha trocada. Use a nova no próximo login.');
+    f.reset();
   } catch { /* aviso já mostrado */ } finally { btn.disabled = false; }
 });
 

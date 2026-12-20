@@ -7,7 +7,7 @@ import '../styles/site.css';
 import logoSvg from '../assets/logo.svg?raw';
 import { rollSVG } from './roll.js';
 import { loadPublicData } from '../lib/store.js';
-import { IS_DEMO } from '../config.js';
+import { TEST_MODE } from '../config.js';
 import { esc, money, openState } from '../lib/format.js';
 import { waLink, orderMessage, customOrderMessage, helloMessage } from '../lib/whatsapp.js';
 import { createCart, loadForm, saveForm } from './cart.js';
@@ -29,8 +29,8 @@ $$('[data-logo-badge]').forEach((el) => { el.innerHTML = '<img src="/img/logo-se
 const roll = $('[data-roll]');
 if (roll) roll.innerHTML = rollSVG({ grains: window.innerWidth < 700 ? 340 : 520 });
 $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
-if (IS_DEMO) {
-  // Aviso visível enquanto o banco não estiver ligado (some sozinho com as chaves do Supabase).
+if (TEST_MODE) {
+  // Aviso visível enquanto o site estiver em teste (veja TEST_MODE em config.js).
   $('.hero__eyebrow')?.insertAdjacentHTML('beforebegin', '<p class="demo-pill" data-hero-fade>Versão de teste · preços de exemplo</p>');
   $('[data-fine]')?.insertAdjacentHTML('beforebegin', '<p class="drawer__demo">Site em teste: o pedido chega marcado como TESTE no WhatsApp.</p>');
 }
@@ -54,10 +54,10 @@ function toast(msg, type = '') {
 }
 
 /* ---------- WhatsApp ---------- */
-// Sem Supabase o site mostra preços de exemplo: o pedido chega marcado como teste
+// Em modo teste os preços podem ser de exemplo: o pedido chega marcado como teste
 // para a Joh não confundir com um pedido de verdade.
 const TEST_TAG = '*[TESTE] Site em demonstração, preços de exemplo. Ignore este pedido.*\n\n';
-const forWa = (text) => (IS_DEMO ? TEST_TAG + text : text);
+const forWa = (text) => (TEST_MODE ? TEST_TAG + text : text);
 
 function openWhatsApp(text) {
   const url = waLink(state.settings.whatsapp, forWa(text));

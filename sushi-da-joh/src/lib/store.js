@@ -160,6 +160,7 @@ function localAdminStore() {
     },
     async removeImage() {},
     async resetDemo() { localStorage.removeItem(LOCAL_KEY); data = readLocal(); },
+    async changePassword() { throw new Error('No modo demonstração não há senha.'); },
   };
 }
 
@@ -193,6 +194,10 @@ async function supabaseAdminStore() {
       return data.session;
     },
     async signOut() { await sb.auth.signOut(); },
+    async changePassword(password) {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw new Error(traduzErro(error));
+    },
     onAuthChange(cb) { sb.auth.onAuthStateChange((_e, session) => cb(session)); },
     async load() {
       const [cats, items, settings] = await Promise.all([
@@ -253,6 +258,8 @@ function traduzErro(error) {
   if (/row-level security|permission denied|not authorized/i.test(msg)) return 'Sem permissão para salvar. Entre de novo com a conta da dona.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'Sem conexão com a internet. Tente de novo.';
   if (/JWT expired/i.test(msg)) return 'Sua sessão expirou. Entre de novo.';
+  if (/different from the old password/i.test(msg)) return 'A nova senha precisa ser diferente da atual.';
+  if (/Password should be|weak.?password/i.test(msg)) return 'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.';
   return msg;
 }
 

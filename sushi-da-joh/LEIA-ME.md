@@ -9,6 +9,15 @@ Site de delivery com cardápio, carrinho que envia o pedido pronto no WhatsApp e
 
 Sem o Supabase configurado o site roda em **modo demonstração**: tudo funciona, mas o que se muda no painel fica salvo só naquele navegador. Serve para testar; para publicar, siga os passos abaixo.
 
+## Situação atual (já está tudo configurado)
+
+- **Site no ar:** https://sushi-da-joh.vercel.app (projeto `sushi-da-joh` na Vercel, publicado pela linha de comando, sem ligação com o GitHub).
+- **Banco:** projeto `sushi-da-joh` no Supabase (região São Paulo), com o `schema.sql` e o `seed.sql` já aplicados e um login de administrador criado.
+- **Modo teste ligado** (variável `VITE_TEST_MODE=1` na Vercel): faixa vermelha "Versão de teste" no site, pedidos chegam com "[TESTE]" e o Google não indexa. O painel já salva de verdade.
+- **Para tirar do modo teste** (depois de trocar preços e fotos): na Vercel, *Settings → Environment Variables*, apague `VITE_TEST_MODE` e faça **Redeploy** do último deploy.
+
+Os passos 2 e 3 abaixo ficam como referência, caso precise refazer em outra conta.
+
 ---
 
 ## 1. Testar no computador
@@ -47,7 +56,7 @@ Abra http://localhost:5173 (site) e http://localhost:5173/admin (painel, sem sen
 
 > Mudou alguma variável? Faça um novo deploy (as chaves entram no site na hora do build).
 
-> **Sem as chaves o site fica em modo teste:** aparece a faixa vermelha "Versão de teste · preços de exemplo", todo pedido chega no WhatsApp com "[TESTE]" na frente e o Google é avisado para não indexar. Tudo isso some sozinho no primeiro deploy feito com as duas chaves configuradas.
+> **Modo teste:** sem as chaves, ou com a variável `VITE_TEST_MODE=1`, aparece a faixa vermelha "Versão de teste · preços de exemplo", todo pedido chega no WhatsApp com "[TESTE]" na frente e o Google é avisado para não indexar. Com as duas chaves e sem `VITE_TEST_MODE`, tudo isso some no próximo deploy.
 
 ## 4. Como a dona usa o painel
 
@@ -59,7 +68,7 @@ Entre em `seusite.com/admin` pelo celular (dá para "Adicionar à Tela de Iníci
   - **Sob encomenda:** sem carrinho; o botão abre o WhatsApp pedindo orçamento. Deixe o preço vazio para mostrar "Sob orçamento".
   - Setas ↑↓ mudam a ordem dentro da categoria.
 - **Categorias:** criar, renomear, reordenar, excluir.
-- **Ajustes:** WhatsApp que recebe os pedidos, horário (o site mostra "Aberto agora / Fechado" sozinho, no fuso de Rondônia), botão "Fechado hoje" para folgas, área e taxa de entrega, pagamento, aviso das encomendas.
+- **Ajustes:** WhatsApp que recebe os pedidos, horário (o site mostra "Aberto agora / Fechado" sozinho, no fuso de Rondônia), botão "Fechado hoje" para folgas, área e taxa de entrega, pagamento, aviso das encomendas. No fim da página: **Trocar senha**.
 
 Tudo que ela salva aparece no site na próxima vez que a página for aberta.
 
@@ -73,7 +82,13 @@ Tudo que ela salva aparece no site na próxima vez que a página for aberta.
 
 ## Bom saber
 
-- **Supabase grátis pausa projeto parado:** se o banco ficar uma semana sem nenhum acesso, o Supabase pausa o projeto (o site cai para a última versão salva no aparelho de cada cliente). Com o site sendo visitado isso não acontece; se acontecer, é só entrar no painel do Supabase e clicar em *Restore*.
+- **Supabase grátis pausa projeto parado:** projetos com pouca atividade por 7 dias são pausados. Visitas ao site provavelmente contam como atividade, mas isso não está confirmado. Se pausar, quem já visitou vê a última versão salva no aparelho e quem chega pela primeira vez vê "Cardápio em atualização"; é só entrar no painel do Supabase e clicar em *Restore*.
+- **Esqueceu a senha do painel?** O e-mail de recuperação do Supabase grátis só chega para membros da organização, então o jeito garantido é pelo **SQL Editor** do Supabase (troque e-mail e senha):
+  ```sql
+  update auth.users set encrypted_password = extensions.crypt('NOVA-SENHA-AQUI', extensions.gen_salt('bf'))
+   where email = 'EMAIL-DO-LOGIN';
+  ```
+- **Dar acesso a mais alguém (ex.: a Joh com o e-mail dela):** crie o usuário em *Authentication → Users → Add user* (marque *Auto Confirm User*) e rode o `insert into public.admins ...` do passo 2.5.
 - **Limite de fotos:** cada foto chega já reduzida (~150 KB). O plano grátis comporta milhares.
 - **Segurança:** a chave que vai no site é pública por natureza; quem protege os dados são as regras (RLS) do `schema.sql`: qualquer um lê o cardápio, só administradores escrevem.
 - **Mensagem do WhatsApp:** vai sem emojis de propósito, porque alguns aparelhos mostram "?" no lugar deles quando chegam por link.

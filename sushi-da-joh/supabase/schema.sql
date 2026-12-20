@@ -55,10 +55,11 @@ set search_path = public
 as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
-grant execute on function public.is_admin() to anon, authenticated;
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
 
 create or replace function public.touch_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin new.updated_at = now(); return new; end $$;
 
 drop trigger if exists items_touch on public.items;
@@ -103,6 +104,10 @@ on conflict (id) do update set public = true,
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+-- O Supabase só apaga/substitui arquivos que o usuário consegue "ler" pela API.
+drop policy if exists "cardapio admin le" on storage.objects;
+create policy "cardapio admin le" on storage.objects for select to authenticated
+  using (bucket_id = 'cardapio' and public.is_admin());
 drop policy if exists "cardapio admin envia" on storage.objects;
 create policy "cardapio admin envia" on storage.objects for insert to authenticated
   with check (bucket_id = 'cardapio' and public.is_admin());
