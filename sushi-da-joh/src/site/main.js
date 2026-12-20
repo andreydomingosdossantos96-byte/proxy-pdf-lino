@@ -7,6 +7,7 @@ import '../styles/site.css';
 import logoSvg from '../assets/logo.svg?raw';
 import { rollSVG } from './roll.js';
 import { loadPublicData } from '../lib/store.js';
+import { IS_DEMO } from '../config.js';
 import { esc, money, openState } from '../lib/format.js';
 import { waLink, orderMessage, customOrderMessage, helloMessage } from '../lib/whatsapp.js';
 import { createCart, loadForm, saveForm } from './cart.js';
@@ -28,6 +29,11 @@ $$('[data-logo-badge]').forEach((el) => { el.innerHTML = '<img src="/img/logo-se
 const roll = $('[data-roll]');
 if (roll) roll.innerHTML = rollSVG({ grains: window.innerWidth < 700 ? 340 : 520 });
 $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+if (IS_DEMO) {
+  // Aviso visível enquanto o banco não estiver ligado (some sozinho com as chaves do Supabase).
+  $('.hero__eyebrow')?.insertAdjacentHTML('beforebegin', '<p class="demo-pill" data-hero-fade>Versão de teste · preços de exemplo</p>');
+  $('[data-fine]')?.insertAdjacentHTML('beforebegin', '<p class="drawer__demo">Site em teste: o pedido chega marcado como TESTE no WhatsApp.</p>');
+}
 
 initSmooth();
 const dataPromise = loadPublicData();
@@ -48,16 +54,21 @@ function toast(msg, type = '') {
 }
 
 /* ---------- WhatsApp ---------- */
+// Sem Supabase o site mostra preços de exemplo: o pedido chega marcado como teste
+// para a Joh não confundir com um pedido de verdade.
+const TEST_TAG = '*[TESTE] Site em demonstração, preços de exemplo. Ignore este pedido.*\n\n';
+const forWa = (text) => (IS_DEMO ? TEST_TAG + text : text);
+
 function openWhatsApp(text) {
-  const url = waLink(state.settings.whatsapp, text);
+  const url = waLink(state.settings.whatsapp, forWa(text));
   const win = window.open(url, '_blank', 'noopener');
   if (!win) window.location.href = url;
 }
 
 function wireStaticLinks() {
   const s = state.settings;
-  $$('[data-wa-hello]').forEach((a) => { a.href = waLink(s.whatsapp, helloMessage()); });
-  $$('[data-wa-custom]').forEach((a) => { a.href = waLink(s.whatsapp, 'Olá, Sushi da Joh! Quero fazer uma encomenda especial (Box Love, buquê ou bolo de sushi). Pode me ajudar?'); });
+  $$('[data-wa-hello]').forEach((a) => { a.href = waLink(s.whatsapp, forWa(helloMessage())); });
+  $$('[data-wa-custom]').forEach((a) => { a.href = waLink(s.whatsapp, forWa('Olá, Sushi da Joh! Quero fazer uma encomenda especial (Box Love, buquê ou bolo de sushi). Pode me ajudar?')); });
 }
 
 /* ---------- carrinho: atualizar a tela ---------- */

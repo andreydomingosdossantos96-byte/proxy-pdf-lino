@@ -47,6 +47,8 @@ Abra http://localhost:5173 (site) e http://localhost:5173/admin (painel, sem sen
 
 > Mudou alguma variável? Faça um novo deploy (as chaves entram no site na hora do build).
 
+> **Sem as chaves o site fica em modo teste:** aparece a faixa vermelha "Versão de teste · preços de exemplo", todo pedido chega no WhatsApp com "[TESTE]" na frente e o Google é avisado para não indexar. Tudo isso some sozinho no primeiro deploy feito com as duas chaves configuradas.
+
 ## 4. Como a dona usa o painel
 
 Entre em `seusite.com/admin` pelo celular (dá para "Adicionar à Tela de Início" no iPhone):

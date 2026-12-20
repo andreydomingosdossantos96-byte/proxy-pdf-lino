@@ -547,3 +547,7 @@ html:not(.js) .steps__n, .no-motion .steps__n { opacity: 1; }
 @media (max-width: 900px) {
   .dish__tags--inline { display: flex; }
 }
+
+/* modo demonstração (sem Supabase) */
+.demo-pill { display: inline-block; margin: 0 0 18px; padding: 7px 12px; border-radius: 999px; background: var(--shu); color: #fff; font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+.drawer__demo { margin-bottom: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(219, 81, 67, .14); color: var(--shu); font-size: 13px; font-weight: 600; }
