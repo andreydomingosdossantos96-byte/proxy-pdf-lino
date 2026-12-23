@@ -38,7 +38,7 @@ Fica para depois: alerta durante ligações (precisa de uma base de números den
   - `alerta/`: os alertas.
   - `dados/`: histórico e ajustes.
   - `ui/`: as telas, com as cores, fontes e ícones do Figma.
-- `app/src/test/snapshots/images/`: imagem de cada tela, desenhada pelo Paparazzi sem precisar de celular.
+- `app/src/test/snapshots/images/`: imagem de cada tela, desenhada pelo Paparazzi sem precisar de celular. A prancha `telas-app.png` junta seis delas.
 
 ## Compilar e testar
 
