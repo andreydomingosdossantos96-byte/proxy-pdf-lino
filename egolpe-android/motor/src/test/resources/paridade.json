@@ -1,0 +1,1948 @@
+[
+ {
+  "texto": "Oi mãe, troquei de número, salva esse. Tô precisando de um favor, consegue fazer um pix pra mim? Te devolvo amanhã",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 65,
+   "categoria": "parente",
+   "motivos": [
+    {
+     "peso": 35,
+     "cat": "parente",
+     "texto": "Diz que trocou de número. É o jeito clássico do golpe do falso parente começar.",
+     "id": "numeroNovo"
+    },
+    {
+     "peso": 30,
+     "cat": "parente",
+     "texto": "Diz que trocou de número e, na mesma conversa, pede dinheiro.",
+     "id": "combo-parente"
+    }
+   ],
+   "dicas": [
+    "Ligue para a pessoa no número antigo ou faça uma pergunta que só ela saberia responder. Não mande dinheiro antes de ouvir a voz dela.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Oi pai, esse é meu número novo, o outro quebrou. Preciso pagar um boleto urgente, me empresta 800?",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 87,
+   "categoria": "parente",
+   "motivos": [
+    {
+     "peso": 35,
+     "cat": "parente",
+     "texto": "Diz que trocou de número. É o jeito clássico do golpe do falso parente começar.",
+     "id": "numeroNovo"
+    },
+    {
+     "peso": 30,
+     "cat": "parente",
+     "texto": "Diz que trocou de número e, na mesma conversa, pede dinheiro.",
+     "id": "combo-parente"
+    },
+    {
+     "peso": 12,
+     "cat": "geral",
+     "texto": "Cria pressa (\"urgente\", \"só hoje\"). Golpista quer que você aja sem pensar.",
+     "id": "urgencia"
+    },
+    {
+     "peso": 10,
+     "cat": "geral",
+     "texto": "Junta pressa com pedido de dinheiro.",
+     "id": "combo-pressa"
+    }
+   ],
+   "dicas": [
+    "Ligue para a pessoa no número antigo ou faça uma pergunta que só ela saberia responder. Não mande dinheiro antes de ouvir a voz dela.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "CORREIOS: Sua encomenda está retida aguardando pagamento da taxa de importação. Regularize em: correios-rastreio.xyz/br",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 140,
+   "categoria": "entrega",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Correios, mas não é o site oficial (correios.com.br). Este é correios-rastreio.xyz.",
+     "id": "link"
+    },
+    {
+     "peso": 35,
+     "cat": "entrega",
+     "texto": "Diz que uma encomenda está retida ou com taxa pendente. Golpe muito comum por SMS.",
+     "id": "entrega"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".xyz\", final muito usado por sites de golpe.",
+     "id": "link"
+    },
+    {
+     "peso": 20,
+     "cat": "entrega",
+     "texto": "Pede pagamento ou clique para liberar a entrega.",
+     "id": "combo-entrega"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Não pague pelo link da mensagem. Para conferir uma encomenda, digite você mesmo o endereço oficial (correios.com.br) ou abra o app da loja.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "correios-rastreio.xyz",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Banco Central: Você possui valores a receber de R$ 1.837,00. Para liberar o saque pague a taxa de R$ 49,90 em valores-receber-gov.site",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 190,
+   "categoria": "taxa",
+   "motivos": [
+    {
+     "peso": 60,
+     "cat": "taxa",
+     "texto": "Pede uma taxa para liberar dinheiro. Ninguém cobra taxa para liberar dinheiro que é seu.",
+     "id": "taxa"
+    },
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link finge ser do governo, mas sites do governo sempre terminam em .gov.br (este é valores-receber-gov.site).",
+     "id": "link"
+    },
+    {
+     "peso": 25,
+     "cat": "valores",
+     "texto": "Fala de dinheiro a receber ou benefício liberado, tema preferido dos golpistas.",
+     "id": "valores"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".site\", final muito usado por sites de golpe.",
+     "id": "link"
+    },
+    {
+     "peso": 20,
+     "cat": "valores",
+     "texto": "Oferece dinheiro a receber por um link que não é o oficial.",
+     "id": "combo-valores"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Não pague nada. Dinheiro que é seu não precisa de taxa para ser liberado.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Consulte só no site oficial: valoresareceber.bcb.gov.br. O Banco Central não manda links e não cobra taxa."
+   ],
+   "links": [
+    {
+     "endereco": "valores-receber-gov.site",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Olá, aqui é da central do WhatsApp, enviamos um código por SMS, poderia me informar para confirmar sua conta?",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 65,
+   "categoria": "codigo",
+   "motivos": [
+    {
+     "peso": 65,
+     "cat": "codigo",
+     "texto": "Pede um código que chegou por SMS. Com esse código, o golpista rouba seu WhatsApp ou sua conta.",
+     "id": "codigo"
+    }
+   ],
+   "dicas": [
+    "Nunca passe códigos que chegam por SMS. Ative a confirmação em duas etapas no WhatsApp: Configurações > Conta > Confirmação em duas etapas.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Bradesco informa: compra não reconhecida de R$ 2.399,00. Caso não reconheça, ligue 0800 591 1234",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 55,
+   "categoria": "central",
+   "motivos": [
+    {
+     "peso": 30,
+     "cat": "central",
+     "texto": "Fala de compra suspeita ou conta bloqueada. É o começo do golpe da falsa central do banco.",
+     "id": "central"
+    },
+    {
+     "peso": 25,
+     "cat": "central",
+     "texto": "Manda você ligar para um número ou clicar num link que ela mesma passou.",
+     "id": "combo-central"
+    }
+   ],
+   "dicas": [
+    "Não ligue para o número da mensagem e não clique no link. Ligue para o número que está atrás do seu cartão ou abra o aplicativo do banco.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Ganhe R$ 300 por dia apenas curtindo vídeos no TikTok! Chama no WhatsApp",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 80,
+   "categoria": "tarefa",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "tarefa",
+     "texto": "Promete dinheiro para curtir, avaliar ou fazer \"tarefas\". Depois pedem que você \"invista\" e somem.",
+     "id": "tarefa"
+    },
+    {
+     "peso": 25,
+     "cat": "tarefa",
+     "texto": "Promete dinheiro fácil e rápido.",
+     "id": "rendaFacil"
+    }
+   ],
+   "dicas": [
+    "Ninguém paga para você curtir vídeos. Os primeiros pagamentos pequenos são isca para você depositar dinheiro depois.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Invista R$ 200 e receba R$ 2.000 em 24 horas, lucro garantido!",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 55,
+   "categoria": "investimento",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "investimento",
+     "texto": "Promete lucro garantido ou rápido. Investimento de verdade nunca garante lucro.",
+     "id": "investimento"
+    }
+   ],
+   "dicas": [
+    "Não existe lucro garantido. Antes de investir, confira se a empresa é autorizada no site da CVM (gov.br/cvm).",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Seu CPF está irregular e será bloqueado hoje. Regularize agora: gov-br-regulariza.com",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 110,
+   "categoria": "ameaca",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link finge ser do governo, mas sites do governo sempre terminam em .gov.br (este é gov-br-regulariza.com).",
+     "id": "link"
+    },
+    {
+     "peso": 30,
+     "cat": "ameaca",
+     "texto": "Ameaça com bloqueio de CPF, CNH, protesto ou processo para te assustar.",
+     "id": "ameaca"
+    },
+    {
+     "peso": 15,
+     "cat": "ameaca",
+     "texto": "Usa a ameaça para fazer você clicar num link.",
+     "id": "combo-ameaca"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Órgão público não ameaça por mensagem com link. Confira digitando o site oficial, que sempre termina em .gov.br.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "gov-br-regulariza.com",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Parabéns! Você foi sorteado e ganhou um iPhone 16. Pague apenas o frete de R$ 19,90: bit.ly/3xYzAbc",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 90,
+   "categoria": "premio",
+   "motivos": [
+    {
+     "peso": 30,
+     "cat": "premio",
+     "texto": "Diz que você ganhou um prêmio ou sorteio.",
+     "id": "premio"
+    },
+    {
+     "peso": 25,
+     "cat": "link",
+     "texto": "É um link encurtado (bit.ly): ele esconde para onde você vai de verdade.",
+     "id": "link"
+    },
+    {
+     "peso": 25,
+     "cat": "premio",
+     "texto": "Pede frete, taxa ou clique para você receber o prêmio.",
+     "id": "combo-premio"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Prêmio de verdade não cobra frete nem taxa. Se você não se inscreveu em nada, desconfie.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "bit.ly",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Vaga de emprego home office, salário R$ 3.500. Para garantir sua vaga é necessário pagar a taxa de cadastro de R$ 80",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 55,
+   "categoria": "vaga",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "vaga",
+     "texto": "Oferece vaga de emprego, mas pede pagamento. Empresa séria não cobra para contratar.",
+     "id": "vaga"
+    }
+   ],
+   "dicas": [
+    "Não pague nada para conseguir emprego. Pesquise a empresa no Reclame Aqui antes de mandar documentos.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Sou do setor de segurança do Nubank, detectamos uma invasão, precisamos transferir seu saldo para uma conta segura",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 100,
+   "categoria": "central",
+   "motivos": [
+    {
+     "peso": 70,
+     "cat": "central",
+     "texto": "Pede para transferir seu dinheiro para uma \"conta segura\". Isso não existe: é o golpe da falsa central.",
+     "id": "contaSegura"
+    },
+    {
+     "peso": 30,
+     "cat": "central",
+     "texto": "Fala de compra suspeita ou conta bloqueada. É o começo do golpe da falsa central do banco.",
+     "id": "central"
+    }
+   ],
+   "dicas": [
+    "Não ligue para o número da mensagem e não clique no link. Ligue para o número que está atrás do seu cartão ou abra o aplicativo do banco.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Empréstimo aprovado de R$ 10.000 mesmo negativado! Só precisa pagar o seguro antecipado",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 120,
+   "categoria": "taxa",
+   "motivos": [
+    {
+     "peso": 60,
+     "cat": "taxa",
+     "texto": "Pede uma taxa para liberar dinheiro. Ninguém cobra taxa para liberar dinheiro que é seu.",
+     "id": "taxa"
+    },
+    {
+     "peso": 35,
+     "cat": "emprestimo",
+     "texto": "Pede pagamento antes de liberar o empréstimo.",
+     "id": "combo-emprestimo"
+    },
+    {
+     "peso": 25,
+     "cat": "emprestimo",
+     "texto": "Oferece empréstimo já aprovado, até para negativado.",
+     "id": "emprestimo"
+    }
+   ],
+   "dicas": [
+    "Não pague nada. Dinheiro que é seu não precisa de taxa para ser liberado.",
+    "Empréstimo de verdade nunca pede pagamento antecipado. Procure seu banco diretamente.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Para cancelar a compra, baixe o aplicativo AnyDesk e me passe o número que aparecer",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 60,
+   "categoria": "remoto",
+   "motivos": [
+    {
+     "peso": 60,
+     "cat": "remoto",
+     "texto": "Pede para instalar um aplicativo. Com ele, o golpista controla seu celular e sua conta.",
+     "id": "remoto"
+    }
+   ],
+   "dicas": [
+    "Não instale nenhum aplicativo que pedirem. Se já instalou, desligue a internet do celular e ligue para o seu banco.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Hackeei seu celular e tenho vídeos íntimos seus. Pague 500 reais em bitcoin ou vou mandar para todos os seus contatos",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 55,
+   "categoria": "chantagem",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "chantagem",
+     "texto": "Ameaça espalhar fotos ou vídeos. É chantagem em massa: mandam a mesma mensagem para milhares de pessoas.",
+     "id": "chantagem"
+    }
+   ],
+   "dicas": [
+    "Não pague e não responda. Essa mensagem é enviada para milhares de pessoas ao mesmo tempo.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Itaú: seu token expirou. Para evitar o bloqueio, confirme sua senha e o número do cartão no link: itau-token-atualiza.com",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 125,
+   "categoria": "dados",
+   "motivos": [
+    {
+     "peso": 60,
+     "cat": "dados",
+     "texto": "Pede senha, token ou dados do cartão. Banco nunca pede isso por mensagem ou ligação.",
+     "id": "dados"
+    },
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Itaú, mas não é o site oficial (itau.com.br). Este é itau-token-atualiza.com.",
+     "id": "link"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Não informe nada. Banco nunca pede senha, token ou dados do cartão por mensagem ou ligação.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "itau-token-atualiza.com",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "DETRAN: Sua CNH será suspensa por multas em aberto. Evite a suspensão pagando agora em detran-multas.online",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 130,
+   "categoria": "ameaca",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Detran, mas não é o site oficial (gov.br). Este é detran-multas.online.",
+     "id": "link"
+    },
+    {
+     "peso": 30,
+     "cat": "ameaca",
+     "texto": "Ameaça com bloqueio de CPF, CNH, protesto ou processo para te assustar.",
+     "id": "ameaca"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".online\", final muito usado por sites de golpe.",
+     "id": "link"
+    },
+    {
+     "peso": 15,
+     "cat": "ameaca",
+     "texto": "Usa a ameaça para fazer você clicar num link.",
+     "id": "combo-ameaca"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Órgão público não ameaça por mensagem com link. Confira digitando o site oficial, que sempre termina em .gov.br.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "detran-multas.online",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Shopee: seu pedido não pode ser entregue, endereço incompleto. Atualize em https://shopee-entregas.top/rastreio",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 140,
+   "categoria": "entrega",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Shopee, mas não é o site oficial (shopee.com.br). Este é shopee-entregas.top.",
+     "id": "link"
+    },
+    {
+     "peso": 35,
+     "cat": "entrega",
+     "texto": "Diz que uma encomenda está retida ou com taxa pendente. Golpe muito comum por SMS.",
+     "id": "entrega"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".top\", final muito usado por sites de golpe.",
+     "id": "link"
+    },
+    {
+     "peso": 20,
+     "cat": "entrega",
+     "texto": "Pede pagamento ou clique para liberar a entrega.",
+     "id": "combo-entrega"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Não pague pelo link da mensagem. Para conferir uma encomenda, digite você mesmo o endereço oficial (correios.com.br) ou abra o app da loja.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "shopee-entregas.top",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "INSS: seu benefício foi bloqueado. Para desbloquear acesse inss-beneficio.com e atualize seus dados",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 55,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome INSS, mas não é o site oficial (gov.br). Este é inss-beneficio.com.",
+     "id": "link"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "inss-beneficio.com",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Oi vó, sou eu, perdi meu celular e to usando o do amigo. Preciso de uma ajuda, faz um pix de 300 nessa chave? Não conta pra mãe",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 80,
+   "categoria": "parente",
+   "motivos": [
+    {
+     "peso": 35,
+     "cat": "parente",
+     "texto": "Diz que trocou de número. É o jeito clássico do golpe do falso parente começar.",
+     "id": "numeroNovo"
+    },
+    {
+     "peso": 30,
+     "cat": "parente",
+     "texto": "Diz que trocou de número e, na mesma conversa, pede dinheiro.",
+     "id": "combo-parente"
+    },
+    {
+     "peso": 15,
+     "cat": "geral",
+     "texto": "Pede segredo. Isso serve para ninguém te alertar.",
+     "id": "segredo"
+    }
+   ],
+   "dicas": [
+    "Ligue para a pessoa no número antigo ou faça uma pergunta que só ela saberia responder. Não mande dinheiro antes de ouvir a voz dela.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Te mandei um código por engano, pode me passar ele por favor?",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 65,
+   "categoria": "codigo",
+   "motivos": [
+    {
+     "peso": 65,
+     "cat": "codigo",
+     "texto": "Pede um código que chegou por SMS. Com esse código, o golpista rouba seu WhatsApp ou sua conta.",
+     "id": "codigo"
+    }
+   ],
+   "dicas": [
+    "Nunca passe códigos que chegam por SMS. Ative a confirmação em duas etapas no WhatsApp: Configurações > Conta > Confirmação em duas etapas.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Atualize seus dados em https://www.bb.com.br@golpe-site.xyz/atualizar",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 75,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link tem um truque com \"@\": parece ser bb.com.br, mas o site de verdade é golpe-site.xyz.",
+     "id": "link"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".xyz\", final muito usado por sites de golpe.",
+     "id": "link"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "golpe-site.xyz",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Banco do Brasil: seu acesso foi bloqueado. Regularize em https://bb-seguranca-atualizacao.top/cliente",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 140,
+   "categoria": "central",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Banco do Brasil, mas não é o site oficial (bb.com.br). Este é bb-seguranca-atualizacao.top.",
+     "id": "link"
+    },
+    {
+     "peso": 30,
+     "cat": "central",
+     "texto": "Fala de compra suspeita ou conta bloqueada. É o começo do golpe da falsa central do banco.",
+     "id": "central"
+    },
+    {
+     "peso": 25,
+     "cat": "central",
+     "texto": "Manda você ligar para um número ou clicar num link que ela mesma passou.",
+     "id": "combo-central"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".top\", final muito usado por sites de golpe.",
+     "id": "link"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Não ligue para o número da mensagem e não clique no link. Ligue para o número que está atrás do seu cartão ou abra o aplicativo do banco.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "bb-seguranca-atualizacao.top",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Seu Pix de R$ 1.200 foi bloqueado. Acesse bit.ly/pix-liberar para liberar",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 90,
+   "categoria": "central",
+   "motivos": [
+    {
+     "peso": 30,
+     "cat": "central",
+     "texto": "Fala de compra suspeita ou conta bloqueada. É o começo do golpe da falsa central do banco.",
+     "id": "central"
+    },
+    {
+     "peso": 25,
+     "cat": "link",
+     "texto": "É um link encurtado (bit.ly): ele esconde para onde você vai de verdade.",
+     "id": "link"
+    },
+    {
+     "peso": 25,
+     "cat": "central",
+     "texto": "Manda você ligar para um número ou clicar num link que ela mesma passou.",
+     "id": "combo-central"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Não ligue para o número da mensagem e não clique no link. Ligue para o número que está atrás do seu cartão ou abra o aplicativo do banco.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "bit.ly",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Oi mãe, chego às 19h, pode deixar o portão aberto?",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Seu código de verificação do WhatsApp é 123-456. Não compartilhe este código com ninguém.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Itaú: Compra aprovada no cartão final 1234 de R$ 45,90 em PADARIA PAO QUENTE.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Sua fatura de dezembro já está disponível no app. Vencimento dia 10.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Seu pedido #123 saiu para entrega e chega hoje. Acompanhe em https://www.mercadolivre.com.br/minhas-compras",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "O link aponta para o site oficial de Mercado Livre. Mesmo assim, prefira abrir o aplicativo da empresa.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "mercadolivre.com.br",
+     "oficial": "Mercado Livre",
+     "suspeito": false
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Vamos rachar a pizza? me manda um pix de 20 depois",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 8,
+   "categoria": "geral",
+   "motivos": [
+    {
+     "peso": 8,
+     "cat": "geral",
+     "texto": "Pede dinheiro ou Pix. Confirme se é mesmo quem você pensa.",
+     "id": "dinheiro"
+    }
+   ],
+   "dicas": [
+    "Antes de pagar um Pix, confira o nome que aparece na tela do banco.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "https://www.caixa.gov.br",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "O link aponta para o site oficial de Governo Federal. Mesmo assim, prefira abrir o aplicativo da empresa.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "caixa.gov.br",
+     "oficial": "Governo Federal",
+     "suspeito": false
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Olá, sua consulta com a Dra. Ana está confirmada para quinta às 14h. Responda se precisar remarcar.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Ficou R$ 1.500,00 o conserto do carro, te passo os detalhes amanhã.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Não informe este código a ninguém. Seu código Nubank é 482913.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Para confirmar seu cadastro, digite o código 4829 no aplicativo.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Vaga de motorista com CNH D, pagamento semanal e vale-refeição. Mande seu currículo.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Seu cartão foi entregue. Dúvidas? Ligue 4004 0001 ou acesse o app.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Segue o boleto do condomínio de janeiro, vence dia 10.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Prova de vida do INSS: confira se precisa fazer em gov.br/inss pelo aplicativo Meu INSS.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "O link aponta para o site oficial de Governo Federal. Mesmo assim, prefira abrir o aplicativo da empresa.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "gov.br",
+     "oficial": "Governo Federal",
+     "suspeito": false
+    }
+   ]
+  }
+ },
+ {
+  "texto": "BB informa: a fatura do seu cartão fecha dia 10. Consulte em bb.com.br ou no app.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "O link aponta para o site oficial de Banco do Brasil. Mesmo assim, prefira abrir o aplicativo da empresa.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "bb.com.br",
+     "oficial": "Banco do Brasil",
+     "suspeito": false
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Comprei a mesa na hobbystore.com.br, chega semana que vem",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "hobbystore.com.br",
+     "oficial": null,
+     "suspeito": false
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Seu cartão foi bloqueado por 3 tentativas de senha. Para desbloquear, use o app ou ligue para o número no verso do cartão.",
+  "resultado": {
+   "nivel": "suspeito",
+   "pontos": 30,
+   "categoria": "central",
+   "motivos": [
+    {
+     "peso": 30,
+     "cat": "central",
+     "texto": "Fala de compra suspeita ou conta bloqueada. É o começo do golpe da falsa central do banco.",
+     "id": "central"
+    }
+   ],
+   "dicas": [
+    "Não ligue para o número da mensagem e não clique no link. Ligue para o número que está atrás do seu cartão ou abra o aplicativo do banco.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "bit.ly/3xYz",
+  "resultado": {
+   "nivel": "suspeito",
+   "pontos": 25,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 25,
+     "cat": "link",
+     "texto": "É um link encurtado (bit.ly): ele esconde para onde você vai de verdade.",
+     "id": "link"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "bit.ly",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "(11) 98765-4321",
+  "resultado": {
+   "nivel": "contato",
+   "pontos": 0,
+   "motivos": [],
+   "links": [],
+   "dicas": [
+    "Ainda não temos uma lista de números e chaves Pix denunciados. Ela está sendo montada.",
+    "Antes de pagar um Pix, confira o nome que aparece na tela do banco. Se for de outra pessoa ou empresa, pare.",
+    "Para checar a mensagem inteira, cole o texto que recebeu junto com o número."
+   ]
+  }
+ },
+ {
+  "texto": "  ",
+  "resultado": {
+   "nivel": "vazio",
+   "pontos": 0,
+   "motivos": [],
+   "dicas": [],
+   "links": []
+  }
+ },
+ {
+  "texto": "Acesse http://192.168.10.5/login para regularizar",
+  "resultado": {
+   "nivel": "suspeito",
+   "pontos": 30,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 30,
+     "cat": "link",
+     "texto": "O link é um endereço só de números (192.168.10.5). Sites de verdade usam nome.",
+     "id": "link"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "192.168.10.5",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Sua conta foi bloqueada. Desbloqueie em xn--itu-fla.com",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 105,
+   "categoria": "central",
+   "motivos": [
+    {
+     "peso": 30,
+     "cat": "central",
+     "texto": "Fala de compra suspeita ou conta bloqueada. É o começo do golpe da falsa central do banco.",
+     "id": "central"
+    },
+    {
+     "peso": 30,
+     "cat": "link",
+     "texto": "O endereço usa letras disfarçadas para imitar outro site.",
+     "id": "link"
+    },
+    {
+     "peso": 25,
+     "cat": "central",
+     "texto": "Manda você ligar para um número ou clicar num link que ela mesma passou.",
+     "id": "combo-central"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "O endereço é longo e cheio de hífens, típico de site falso.",
+     "id": "link"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Não ligue para o número da mensagem e não clique no link. Ligue para o número que está atrás do seu cartão ou abra o aplicativo do banco.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "xn--itu-fla.com",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Atualize seus dados em https://www.bb.com.br@golpe-site.xyz/atualizar",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 75,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link tem um truque com \"@\": parece ser bb.com.br, mas o site de verdade é golpe-site.xyz.",
+     "id": "link"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".xyz\", final muito usado por sites de golpe.",
+     "id": "link"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "golpe-site.xyz",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Confira em https://correios.com.br/rastreamento",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "O link aponta para o site oficial de Correios. Mesmo assim, prefira abrir o aplicativo da empresa.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "correios.com.br",
+     "oficial": "Correios",
+     "suspeito": false
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Seu Pix foi recebido! Veja em pix-recebido-confirmacao-cliente-banco.com",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 65,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Pix / Banco Central, mas não é o site oficial (bcb.gov.br). Este é pix-recebido-confirmacao-cliente-banco.com.",
+     "id": "link"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "O endereço é longo e cheio de hífens, típico de site falso.",
+     "id": "link"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "pix-recebido-confirmacao-cliente-banco.com",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Prezado cliente, entre em contato pelo e-mail suporte.bradesco@gmail.com para evitar o bloqueio",
+  "resultado": {
+   "nivel": "suspeito",
+   "pontos": 31,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 25,
+     "cat": "link",
+     "texto": "Diz ser de uma empresa ou órgão, mas usa e-mail gratuito (gmail.com).",
+     "id": "email"
+    },
+    {
+     "peso": 6,
+     "cat": "geral",
+     "texto": "Começa com \"prezado cliente\", sem seu nome.",
+     "id": "saudacao"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Olá, segue o link da reunião: https://meet.google.com/abc-defg-hij",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "meet.google.com",
+     "oficial": null,
+     "suspeito": false
+    }
+   ]
+  }
+ },
+ {
+  "texto": "URGENTE: preciso que você faça um pix de 200 agora mesmo",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 22,
+   "categoria": "geral",
+   "motivos": [
+    {
+     "peso": 12,
+     "cat": "geral",
+     "texto": "Cria pressa (\"urgente\", \"só hoje\"). Golpista quer que você aja sem pensar.",
+     "id": "urgencia"
+    },
+    {
+     "peso": 10,
+     "cat": "geral",
+     "texto": "Junta pressa com pedido de dinheiro.",
+     "id": "combo-pressa"
+    }
+   ],
+   "dicas": [
+    "Antes de pagar um Pix, confira o nome que aparece na tela do banco.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Ganhe 3% ao dia com nosso robô de investimento. Rendimento garantido!",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 55,
+   "categoria": "investimento",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "investimento",
+     "texto": "Promete lucro garantido ou rápido. Investimento de verdade nunca garante lucro.",
+     "id": "investimento"
+    }
+   ],
+   "dicas": [
+    "Não existe lucro garantido. Antes de investir, confira se a empresa é autorizada no site da CVM (gov.br/cvm).",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Sua restituição está disponível. Acesse receita-federal-restituicao.site",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 130,
+   "categoria": "valores",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Receita Federal, mas não é o site oficial (gov.br). Este é receita-federal-restituicao.site.",
+     "id": "link"
+    },
+    {
+     "peso": 25,
+     "cat": "valores",
+     "texto": "Fala de dinheiro a receber ou benefício liberado, tema preferido dos golpistas.",
+     "id": "valores"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".site\", final muito usado por sites de golpe.",
+     "id": "link"
+    },
+    {
+     "peso": 20,
+     "cat": "valores",
+     "texto": "Oferece dinheiro a receber por um link que não é o oficial.",
+     "id": "combo-valores"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Consulte só no site oficial: valoresareceber.bcb.gov.br. O Banco Central não manda links e não cobra taxa.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "receita-federal-restituicao.site",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Você ganhou um prêmio! Retire em premio-clientes.club",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 85,
+   "categoria": "premio",
+   "motivos": [
+    {
+     "peso": 30,
+     "cat": "premio",
+     "texto": "Diz que você ganhou um prêmio ou sorteio.",
+     "id": "premio"
+    },
+    {
+     "peso": 25,
+     "cat": "premio",
+     "texto": "Pede frete, taxa ou clique para você receber o prêmio.",
+     "id": "combo-premio"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".club\", final muito usado por sites de golpe.",
+     "id": "link"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Prêmio de verdade não cobra frete nem taxa. Se você não se inscreveu em nada, desconfie.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "premio-clientes.club",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Caixa: seu FGTS liberado. Saque em caixatem-saque.online",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 130,
+   "categoria": "valores",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Caixa, mas não é o site oficial (caixa.gov.br). Este é caixatem-saque.online.",
+     "id": "link"
+    },
+    {
+     "peso": 25,
+     "cat": "valores",
+     "texto": "Fala de dinheiro a receber ou benefício liberado, tema preferido dos golpistas.",
+     "id": "valores"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".online\", final muito usado por sites de golpe.",
+     "id": "link"
+    },
+    {
+     "peso": 20,
+     "cat": "valores",
+     "texto": "Oferece dinheiro a receber por um link que não é o oficial.",
+     "id": "combo-valores"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Consulte só no site oficial: valoresareceber.bcb.gov.br. O Banco Central não manda links e não cobra taxa.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "caixatem-saque.online",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Oi, tudo bem? Vamos almoçar amanhã?",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "me empresta 50 até sexta?",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 8,
+   "categoria": "geral",
+   "motivos": [
+    {
+     "peso": 8,
+     "cat": "geral",
+     "texto": "Pede dinheiro ou Pix. Confirme se é mesmo quem você pensa.",
+     "id": "dinheiro"
+    }
+   ],
+   "dicas": [
+    "Antes de pagar um Pix, confira o nome que aparece na tela do banco.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Shopee informa: pedido aguardando pagamento. Pague em shopee.com.br/pedidos",
+  "resultado": {
+   "nivel": "suspeito",
+   "pontos": 35,
+   "categoria": "entrega",
+   "motivos": [
+    {
+     "peso": 35,
+     "cat": "entrega",
+     "texto": "Diz que uma encomenda está retida ou com taxa pendente. Golpe muito comum por SMS.",
+     "id": "entrega"
+    }
+   ],
+   "dicas": [
+    "Não pague pelo link da mensagem. Para conferir uma encomenda, digite você mesmo o endereço oficial (correios.com.br) ou abra o app da loja.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "shopee.com.br",
+     "oficial": "Shopee",
+     "suspeito": false
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Mercado Livre: sua compra foi enviada. Acompanhe em mercadolivre-rastreio.com.br",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 55,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Mercado Livre, mas não é o site oficial (mercadolivre.com.br). Este é mercadolivre-rastreio.com.br.",
+     "id": "link"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "mercadolivre-rastreio.com.br",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Seu código é 123456",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "a3f9c1d2-4b5e-4f60-8a7b-9c0d1e2f3a4b",
+  "resultado": {
+   "nivel": "contato",
+   "pontos": 0,
+   "motivos": [],
+   "links": [],
+   "dicas": [
+    "Ainda não temos uma lista de números e chaves Pix denunciados. Ela está sendo montada.",
+    "Antes de pagar um Pix, confira o nome que aparece na tela do banco. Se for de outra pessoa ou empresa, pare.",
+    "Para checar a mensagem inteira, cole o texto que recebeu junto com o número."
+   ]
+  }
+ },
+ {
+  "texto": "golpista@hotmail.com",
+  "resultado": {
+   "nivel": "contato",
+   "pontos": 0,
+   "motivos": [],
+   "links": [],
+   "dicas": [
+    "Ainda não temos uma lista de números e chaves Pix denunciados. Ela está sendo montada.",
+    "Antes de pagar um Pix, confira o nome que aparece na tela do banco. Se for de outra pessoa ou empresa, pare.",
+    "Para checar a mensagem inteira, cole o texto que recebeu junto com o número."
+   ]
+  }
+ },
+ {
+  "texto": "+55 (21) 99876-5432",
+  "resultado": {
+   "nivel": "contato",
+   "pontos": 0,
+   "motivos": [],
+   "links": [],
+   "dicas": [
+    "Ainda não temos uma lista de números e chaves Pix denunciados. Ela está sendo montada.",
+    "Antes de pagar um Pix, confira o nome que aparece na tela do banco. Se for de outra pessoa ou empresa, pare.",
+    "Para checar a mensagem inteira, cole o texto que recebeu junto com o número."
+   ]
+  }
+ },
+ {
+  "texto": "Oi mãe, troquei de número. Me faz um pix?",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 65,
+   "categoria": "parente",
+   "motivos": [
+    {
+     "peso": 35,
+     "cat": "parente",
+     "texto": "Diz que trocou de número. É o jeito clássico do golpe do falso parente começar.",
+     "id": "numeroNovo"
+    },
+    {
+     "peso": 30,
+     "cat": "parente",
+     "texto": "Diz que trocou de número e, na mesma conversa, pede dinheiro.",
+     "id": "combo-parente"
+    }
+   ],
+   "dicas": [
+    "Ligue para a pessoa no número antigo ou faça uma pergunta que só ela saberia responder. Não mande dinheiro antes de ouvir a voz dela.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "NETFLIX: seu pagamento falhou, atualize o cartão em netflix-pagamento.com",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 55,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome Netflix, mas não é o site oficial (netflix.com). Este é netflix-pagamento.com.",
+     "id": "link"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "netflix-pagamento.com",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Detectamos tentativa de acesso na sua conta. Se não reconhece, clique aqui: tinyurl.com/seguranca-conta",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 90,
+   "categoria": "central",
+   "motivos": [
+    {
+     "peso": 30,
+     "cat": "central",
+     "texto": "Fala de compra suspeita ou conta bloqueada. É o começo do golpe da falsa central do banco.",
+     "id": "central"
+    },
+    {
+     "peso": 25,
+     "cat": "link",
+     "texto": "É um link encurtado (tinyurl.com): ele esconde para onde você vai de verdade.",
+     "id": "link"
+    },
+    {
+     "peso": 25,
+     "cat": "central",
+     "texto": "Manda você ligar para um número ou clicar num link que ela mesma passou.",
+     "id": "combo-central"
+    },
+    {
+     "peso": 10,
+     "cat": "link",
+     "texto": "Junta uma história suspeita com um link suspeito.",
+     "id": "combo-link"
+    }
+   ],
+   "dicas": [
+    "Não ligue para o número da mensagem e não clique no link. Ligue para o número que está atrás do seu cartão ou abra o aplicativo do banco.",
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "tinyurl.com",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Sou do suporte técnico, preciso que instale o aplicativo de segurança para proteger sua conta",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 60,
+   "categoria": "remoto",
+   "motivos": [
+    {
+     "peso": 60,
+     "cat": "remoto",
+     "texto": "Pede para instalar um aplicativo. Com ele, o golpista controla seu celular e sua conta.",
+     "id": "remoto"
+    }
+   ],
+   "dicas": [
+    "Não instale nenhum aplicativo que pedirem. Se já instalou, desligue a internet do celular e ligue para o seu banco.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "Bom dia! Seu pedido de 1.250 unidades foi confirmado.",
+  "resultado": {
+   "nivel": "ok",
+   "pontos": 0,
+   "categoria": null,
+   "motivos": [],
+   "dicas": [
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ },
+ {
+  "texto": "ifood: ganhe cupom de R$ 50 em ifood-cupons.shop",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 75,
+   "categoria": "link",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "link",
+     "texto": "O link usa o nome iFood, mas não é o site oficial (ifood.com.br). Este é ifood-cupons.shop.",
+     "id": "link"
+    },
+    {
+     "peso": 20,
+     "cat": "link",
+     "texto": "O site termina em \".shop\", final muito usado por sites de golpe.",
+     "id": "link"
+    }
+   ],
+   "dicas": [
+    "Não clique. Para conferir, digite você mesmo o endereço oficial da empresa no navegador.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "ifood-cupons.shop",
+     "oficial": null,
+     "suspeito": true
+    }
+   ]
+  }
+ },
+ {
+  "texto": "INSS informa: beneficio aprovado. Acesse gov.br/inss",
+  "resultado": {
+   "nivel": "suspeito",
+   "pontos": 25,
+   "categoria": "valores",
+   "motivos": [
+    {
+     "peso": 25,
+     "cat": "valores",
+     "texto": "Fala de dinheiro a receber ou benefício liberado, tema preferido dos golpistas.",
+     "id": "valores"
+    }
+   ],
+   "dicas": [
+    "Consulte só no site oficial: valoresareceber.bcb.gov.br. O Banco Central não manda links e não cobra taxa.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": [
+    {
+     "endereco": "gov.br",
+     "oficial": "Governo Federal",
+     "suspeito": false
+    }
+   ]
+  }
+ },
+ {
+  "texto": "Para garantir sua vaga você precisa pagar o kit inicial de R$ 120 via pix",
+  "resultado": {
+   "nivel": "golpe",
+   "pontos": 55,
+   "categoria": "vaga",
+   "motivos": [
+    {
+     "peso": 55,
+     "cat": "vaga",
+     "texto": "Oferece vaga de emprego, mas pede pagamento. Empresa séria não cobra para contratar.",
+     "id": "vaga"
+    }
+   ],
+   "dicas": [
+    "Não pague nada para conseguir emprego. Pesquise a empresa no Reclame Aqui antes de mandar documentos.",
+    "Na dúvida, não pague e não clique. Confirme por ligação com a pessoa ou a empresa, usando um número que você já conhece."
+   ],
+   "links": []
+  }
+ }
+]

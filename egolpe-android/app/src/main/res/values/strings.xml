@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">É Golpe?</string>
+    <string name="vigia_nome">É Golpe? — alerta de golpes no WhatsApp e SMS</string>
+    <string name="compartilhar_rotulo">Ver se é golpe</string>
+    <string name="canal_golpe">Golpe provável</string>
+    <string name="canal_golpe_desc">Mensagem com vários sinais de golpe. Aparece no topo da tela, com som.</string>
+    <string name="canal_suspeito">Mensagem suspeita</string>
+    <string name="canal_suspeito_desc">Mensagem com alguns sinais de alerta.</string>
+</resources>

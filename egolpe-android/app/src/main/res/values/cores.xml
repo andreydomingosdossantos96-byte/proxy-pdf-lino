@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fundo_base">#FF07090F</color>
+    <color name="marca_violeta">#FF8B7BFF</color>
+    <color name="sinal_golpe">#FFFF4D5E</color>
+    <color name="sinal_suspeito">#FFFFB547</color>
+</resources>

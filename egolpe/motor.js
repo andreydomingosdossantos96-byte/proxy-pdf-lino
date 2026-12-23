@@ -35,6 +35,8 @@
   var MARCAS = [
     { nome: 'Caixa', oficiais: ['caixa.gov.br'], tokens: ['caixa', 'caixatem', 'caixagov'], sub: false },
     { nome: 'Banco do Brasil', oficiais: ['bb.com.br'], tokens: ['bancodobrasil'], sub: true },
+    // "bb" só vale como palavra inteira do endereço (bb-seguranca.top), nunca dentro de outra (hobby.com)
+    { nome: 'Banco do Brasil', oficiais: ['bb.com.br'], tokens: ['bb'], sub: false },
     { nome: 'Itaú', oficiais: ['itau.com.br', 'itau.com'], tokens: ['itau'], sub: true },
     { nome: 'Bradesco', oficiais: ['bradesco.com.br', 'bradesco'], tokens: ['bradesco'], sub: true },
     { nome: 'Santander', oficiais: ['santander.com.br', 'santander.com'], tokens: ['santander'], sub: true },
@@ -73,15 +75,23 @@
     while ((m = re.exec(texto)) !== null) {
       var bruto = m[1];
       var antes = texto.charAt(m.index - 1);
-      if (antes === '@') continue; // é e-mail, tratado à parte
+      var depois = texto.charAt(m.index + bruto.length);
+      var disfarce = null;
+      // truque do "@": em https://banco.com.br@site-falso.xyz o site de verdade é o que vem depois do @
+      if (depois === '@' && /^https?:\/\/[^\/]+$/i.test(bruto)) continue;
+      if (antes === '@') {
+        var falso = /https?:\/\/([^\s@\/]+)@$/i.exec(texto.slice(0, m.index));
+        if (!falso) continue; // é e-mail, tratado à parte
+        disfarce = falso[1].toLowerCase().replace(/^www\./, '');
+      }
       var semProto = bruto.replace(/^https?:\/\//i, '');
       var host = semProto.split(/[\/:?#]/)[0].toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
       var partes = host.split('.');
       var tld = partes[partes.length - 1];
-      var temProto = /^https?:\/\//i.test(bruto);
+      var temProto = disfarce !== null || /^https?:\/\//i.test(bruto);
       if (!temProto && !TLD_SET[tld]) continue;
       if (/^\d+$/.test(partes[0]) && partes.length < 4) continue; // valores como 1.500
-      achados.push({ bruto: bruto, host: host, tld: tld, temProto: temProto });
+      achados.push({ bruto: bruto, host: host, tld: tld, temProto: temProto, disfarce: disfarce });
     }
     var reIp = /https?:\/\/(\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?[^\s]*/gi;
     while ((m = reIp.exec(texto)) !== null) {
@@ -118,8 +128,8 @@
     if (host.indexOf('xn--') !== -1) {
       sinais.push({ peso: 30, cat: 'link', texto: 'O endereço usa letras disfarçadas para imitar outro site.' });
     }
-    if (/@/.test(l.bruto.replace(/^https?:\/\//i, '').split('/')[0])) {
-      sinais.push({ peso: 30, cat: 'link', texto: 'O link tem um truque com "@" para esconder o site verdadeiro.' });
+    if (l.disfarce) {
+      sinais.push({ peso: 55, cat: 'link', texto: 'O link tem um truque com "@": parece ser ' + l.disfarce + ', mas o site de verdade é ' + host + '.' });
     }
     for (var i = 0; i < ENCURTADORES.length; i++) {
       if (dominioTermina(host, ENCURTADORES[i])) {
@@ -198,7 +208,7 @@
     },
     {
       id: 'central', cat: 'central', peso: 30,
-      re: [/(central de (seguranca|atendimento|fraudes?|prevencao)|setor de (seguranca|fraudes?|prevencao)|departamento de (seguranca|fraudes?)|(compra|transacao|movimentacao|transferencia|pix)s? (suspeita|nao reconhecida|atipica|nao autorizada)|tentativa de (acesso|invasao)|seu cartao foi (clonado|bloqueado)|sua conta (foi|sera|esta) (bloqueada|suspensa|invadida|comprometida|desativada)|caso nao (reconheca|tenha reconhecido)|se nao (reconhece|reconhecer))/],
+      re: [/(central de (seguranca|atendimento|fraudes?|prevencao)|setor de (seguranca|fraudes?|prevencao)|departamento de (seguranca|fraudes?)|(compra|transacao|movimentacao|transferencia|pix)s? (suspeita|nao reconhecida|atipica|nao autorizada)|tentativa de (acesso|invasao)|seu cartao foi (clonado|bloqueado)|sua conta (foi|sera|esta) (bloqueada|suspensa|invadida|comprometida|desativada)|(seu acesso|seu cadastro|sua chave pix|seu pix|seu token|seu aplicativo|seu app|sua senha)[^!?\n]{0,30}? (foi|sera|esta|vai ser) (bloquead|suspens|desativad|restrit|cancelad|expirad)\w*|caso nao (reconheca|tenha reconhecido)|se nao (reconhece|reconhecer))/],
       texto: 'Fala de compra suspeita ou conta bloqueada. É o começo do golpe da falsa central do banco.'
     },
     {
@@ -353,6 +363,8 @@
       return { endereco: l.host, oficial: a.oficial, suspeito: a.sinais.length > 0 };
     });
     var temLinkNaoOficial = linksAnalisados.some(function (l) { return !l.oficial; });
+    // "clique/acesse" só pesa se a mensagem não trouxer apenas links oficiais
+    var cliqueSuspeito = temLinkNaoOficial || (pedeClique && !oficiais.length);
 
     // e-mails gratuitos se passando por empresa
     var emails = extrairEmails(original);
@@ -366,14 +378,16 @@
     // combinações que tornam o golpe quase certo
     if (bateu.numeroNovo && pedeDinheiro) marca(30, 'parente', 'Diz que trocou de número e, na mesma conversa, pede dinheiro.', 'combo-parente');
     else if (bateu.numeroNovo && /(favor|ajuda|preciso|emergencia|aperto)/.test(t)) marca(15, 'parente', 'Diz que trocou de número e já pede um favor.', 'combo-parente2');
-    if (bateu.central && (/(ligue|ligar|liga|disque|entre em contato|responda|digite|tecle|0800|4004|3003)/.test(t) || links.length)) {
+    // ligar para o número do verso do cartão é o conselho certo, não o golpe
+    var mandaLigar = /(ligue|ligar|liga|disque|entre em contato|responda|digite|tecle|0800|4004|3003)/.test(t) && !/(verso|atras) do (seu )?cartao/.test(t);
+    if (bateu.central && (mandaLigar || links.length)) {
       marca(25, 'central', 'Manda você ligar para um número ou clicar num link que ela mesma passou.', 'combo-central');
     }
-    if (bateu.valores && (temLinkNaoOficial || pedeClique)) marca(20, 'valores', 'Oferece dinheiro a receber por um link que não é o oficial.', 'combo-valores');
-    if (bateu.entrega && (temLinkNaoOficial || pedeDinheiro || pedeClique)) marca(20, 'entrega', 'Pede pagamento ou clique para liberar a entrega.', 'combo-entrega');
+    if (bateu.valores && cliqueSuspeito) marca(20, 'valores', 'Oferece dinheiro a receber por um link que não é o oficial.', 'combo-valores');
+    if (bateu.entrega && (cliqueSuspeito || pedeDinheiro)) marca(20, 'entrega', 'Pede pagamento ou clique para liberar a entrega.', 'combo-entrega');
     if (bateu.premio && (/(frete|taxa|pix|resgat|retir)/.test(t) || temLinkNaoOficial)) marca(25, 'premio', 'Pede frete, taxa ou clique para você receber o prêmio.', 'combo-premio');
     if (bateu.emprestimo && /(taxa|antecipad|deposito|seguro|pagar|pagamento|boleto)/.test(t)) marca(35, 'emprestimo', 'Pede pagamento antes de liberar o empréstimo.', 'combo-emprestimo');
-    if (bateu.ameaca && (temLinkNaoOficial || pedeClique)) marca(15, 'ameaca', 'Usa a ameaça para fazer você clicar num link.', 'combo-ameaca');
+    if (bateu.ameaca && cliqueSuspeito) marca(15, 'ameaca', 'Usa a ameaça para fazer você clicar num link.', 'combo-ameaca');
     if (bateu.urgencia && pedeDinheiro) marca(10, 'geral', 'Junta pressa com pedido de dinheiro.', 'combo-pressa');
     if (linkRuim && Object.keys(cats).some(function (c) { return c !== 'link' && c !== 'geral'; })) {
       marca(10, 'link', 'Junta uma história suspeita com um link suspeito.', 'combo-link');
@@ -424,7 +438,7 @@
     };
   }
 
-  var api = { analisar: analisar, normalizar: normalizar, extrairLinks: extrairLinks, versao: '0.1.0' };
+  var api = { analisar: analisar, normalizar: normalizar, extrairLinks: extrairLinks, versao: '0.3.0' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.EGolpe = api;
 })(typeof window !== 'undefined' ? window : this);
