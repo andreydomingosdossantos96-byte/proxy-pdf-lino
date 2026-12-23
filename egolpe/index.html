@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>É Golpe? Cole a mensagem e descubra</title>
+<meta name="claude:search" content="Verificador de golpes para celular: a pessoa cola uma mensagem, link ou print de WhatsApp e SMS e recebe um veredito colorido (golpe, suspeito ou sem sinais), com os motivos e o que fazer. Detecta golpes comuns no Brasil, como falso parente, taxa para liberar dinheiro, pedido de código, falsa central do banco e encomenda retida. Tem botão para avisar a família no WhatsApp. Parecido com um detector de phishing ou antifraude.">
+<!-- endereço público usado no botão de compartilhar (vazio = endereço atual da página) -->
+<meta name="egolpe:url" content="">
+<meta name="description" content="Recebeu uma mensagem estranha? Cole aqui e descubra em segundos se tem cara de golpe. Grátis e sem cadastro. A análise acontece no seu celular.">
+<meta property="og:title" content="É Golpe? Cole a mensagem e descubra">
+<meta property="og:description" content="Recebeu uma mensagem estranha? Descubra em segundos se tem cara de golpe. Grátis, sem cadastro.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<!--OG_IMAGEM-->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#14213D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2314213D'/%3E%3Ctext x='32' y='46' font-family='Arial,sans-serif' font-size='40' font-weight='900' text-anchor='middle' fill='%23FFB703'%3E%3F%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --tinta: #14213D;
+    --tinta-2: #3D4A66;
+    --fundo: #F4F6FA;
+    --cartao: #FFFFFF;
+    --linha: #DCE1EA;
+    --marca: #FFB703;
+    --golpe: #B3261E; --golpe-fundo: #FDECEA;
+    --suspeito: #8A5300; --suspeito-fundo: #FFF3DC;
+    --ok: #1B6E37; --ok-fundo: #E6F4EA;
+    --zap: #128C3E;
+    --raio: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--fundo); color: var(--tinta);
+    font: 18px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+  }
+  [hidden] { display: none !important; }
+  .miolo { max-width: 560px; margin: 0 auto; padding: 0 18px; }
+
+  header { padding: 18px 0 6px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 24px; letter-spacing: -.5px; color: var(--tinta); text-decoration: none; }
+  .logo-marca { width: 40px; height: 40px; border-radius: 12px; background: var(--tinta); display: grid; place-items: center; color: var(--marca); font-size: 26px; line-height: 1; }
+  .logo b { color: var(--tinta); }
+  .logo i { font-style: normal; color: #C98A00; }
+
+  h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.8px; margin: 18px 0 8px; }
+  .sub { margin: 0 0 18px; color: var(--tinta-2); }
+
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px; box-shadow: 0 1px 2px rgba(20,33,61,.04), 0 8px 24px rgba(20,33,61,.06); }
+  label.rotulo { display: block; font-weight: 700; margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 150px; resize: vertical; border: 2px solid var(--linha); border-radius: 14px;
+    padding: 14px; font: inherit; color: inherit; background: #FBFCFE;
+  }
+  textarea:focus { outline: none; border-color: var(--tinta); background: #fff; }
+  .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  button, .botao {
+    font: inherit; font-weight: 700; border-radius: 14px; border: 2px solid var(--linha); background: #fff; color: var(--tinta);
+    min-height: 52px; padding: 10px 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active, .botao:active { transform: scale(.98); }
+  button:focus-visible, .botao:focus-visible, textarea:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+  .principal { width: 100%; min-height: 60px; font-size: 20px; background: var(--tinta); border-color: var(--tinta); color: #fff; }
+  .principal:disabled { opacity: .6; }
+  .privado { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; color: var(--tinta-2); margin: 12px 2px 0; }
+  .status { font-size: 16px; margin-top: 10px; color: var(--tinta-2); }
+  .barra { height: 8px; background: var(--linha); border-radius: 8px; overflow: hidden; margin-top: 6px; }
+  .barra span { display: block; height: 100%; width: 0; background: var(--tinta); transition: width .2s; }
+
+  /* resultado */
+  #resultado { margin-top: 18px; scroll-margin-top: 12px; }
+  .veredito { border-radius: var(--raio); padding: 18px; display: flex; gap: 14px; align-items: flex-start; border: 2px solid transparent; }
+  .veredito .icone { font-size: 40px; line-height: 1; flex: none; }
+  .veredito h2 { margin: 0 0 4px; font-size: 26px; line-height: 1.15; letter-spacing: -.5px; }
+  .veredito p { margin: 0; }
+  .v-golpe { background: var(--golpe-fundo); border-color: var(--golpe); color: var(--golpe); }
+  .v-suspeito { background: var(--suspeito-fundo); border-color: #E0A030; color: var(--suspeito); }
+  .v-ok { background: var(--ok-fundo); border-color: #6FBF8A; color: var(--ok); }
+  .v-contato { background: #EEF1F7; border-color: var(--linha); color: var(--tinta); }
+  .veredito p { color: var(--tinta); }
+  .bloco { margin-top: 14px; }
+  .bloco h3 { font-size: 18px; margin: 0 0 8px; }
+  .bloco ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .bloco li { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px 10px 40px; position: relative; }
+  .bloco li::before { position: absolute; left: 12px; top: 10px; }
+  .porque li::before { content: "•"; font-weight: 900; color: var(--golpe); font-size: 22px; line-height: 1; top: 12px; }
+  .fazer li::before { content: "→"; font-weight: 900; color: var(--tinta); }
+  .caiu { margin-top: 14px; background: #fff; border: 2px dashed var(--golpe); border-radius: 14px; padding: 12px 14px; font-size: 16px; }
+  .compartilhar { display: grid; gap: 10px; margin-top: 16px; }
+  .zap { background: var(--zap); border-color: var(--zap); color: #fff; min-height: 58px; font-size: 19px; }
+  .aviso-teste { font-size: 14px; color: var(--tinta-2); margin: 10px 2px 0; }
+
+  /* exemplos */
+  .exemplos { margin: 22px 0 0; }
+  .exemplos p { margin: 0 0 8px; font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { min-height: 44px; font-size: 16px; font-weight: 600; border-radius: 999px; padding: 8px 14px; }
+
+  /* regras */
+  .regras { margin: 30px 0 0; }
+  .regras h2 { font-size: 22px; margin: 0 0 12px; letter-spacing: -.4px; }
+  .regras ol { margin: 0; padding: 0; list-style: none; counter-reset: r; display: grid; gap: 10px; }
+  .regras li { counter-increment: r; background: #fff; border: 1px solid var(--linha); border-radius: 14px; padding: 12px 14px 12px 56px; position: relative; }
+  .regras li::before { content: counter(r); position: absolute; left: 14px; top: 12px; width: 30px; height: 30px; border-radius: 50%; background: var(--tinta); color: var(--marca); font-weight: 900; display: grid; place-items: center; font-size: 16px; }
+  .regras strong { display: block; }
+
+  footer { margin: 34px 0 30px; font-size: 14px; color: var(--tinta-2); text-align: center; }
+  footer p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<div class="miolo">
+  <header>
+    <a class="logo" href="./" aria-label="É Golpe? Início">
+      <span class="logo-marca" aria-hidden="true">?</span>
+      <span><b>É Golpe</b><i>?</i></span>
+    </a>
+  </header>
+
+  <main>
+    <h1>Recebeu uma mensagem estranha?</h1>
+    <p class="sub">Cole aqui e descubra em segundos se ela tem cara de golpe.</p>
+
+    <section class="cartao" aria-labelledby="rotulo-texto">
+      <label class="rotulo" id="rotulo-texto" for="texto">Mensagem, link ou número</label>
+      <textarea id="texto" placeholder="Cole aqui a mensagem que você recebeu…" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
+
+      <div class="acoes">
+        <button type="button" id="colar"><span aria-hidden="true">📋</span> Colar</button>
+        <button type="button" id="botao-print"><span aria-hidden="true">🖼️</span> Usar print</button>
+        <input type="file" id="arquivo" accept="image/*" hidden>
+      </div>
+
+      <button type="button" class="principal" id="verificar">Verificar</button>
+
+      <div class="status" id="status" role="status" aria-live="polite" hidden>
+        <span id="status-texto"></span>
+        <div class="barra" id="barra" hidden><span id="barra-cheia"></span></div>
+      </div>
+
+      <p class="privado"><span aria-hidden="true">🔒</span> <span>A análise acontece no seu celular. Sua mensagem não é enviada para ninguém.</span></p>
+    </section>
+
+    <section id="resultado" hidden aria-live="polite">
+      <div class="veredito" id="veredito">
+        <div class="icone" id="v-icone" aria-hidden="true"></div>
+        <div>
+          <h2 id="v-titulo"></h2>
+          <p id="v-sub"></p>
+        </div>
+      </div>
+
+      <div class="bloco porque" id="bloco-porque">
+        <h3>Por quê</h3>
+        <ul id="lista-porque"></ul>
+      </div>
+
+      <div class="bloco fazer" id="bloco-fazer">
+        <h3>O que fazer</h3>
+        <ul id="lista-fazer"></ul>
+      </div>
+
+      <div class="caiu" id="caiu" hidden>
+        <strong>Já pagou ou passou dados?</strong> Ligue agora para o seu banco, pelo número atrás do cartão, e peça a devolução pelo MED do Pix. Depois registre um boletim de ocorrência.
+      </div>
+
+      <div class="compartilhar">
+        <a class="botao zap" id="avisar" href="#" target="_blank" rel="noopener">
+          <span aria-hidden="true">💬</span> Avisar a família no WhatsApp
+        </a>
+        <button type="button" id="outra">Verificar outra mensagem</button>
+      </div>
+      <p class="aviso-teste">O É Golpe? está em teste e pode errar. Na dúvida, não pague e confirme por ligação.</p>
+    </section>
+
+    <section class="exemplos" aria-label="Exemplos">
+      <p>Teste com um exemplo:</p>
+      <div class="chips">
+        <button type="button" data-exemplo="Oi mãe, troquei de número, salva esse. Tô precisando de um favor, consegue fazer um pix pra mim? Te devolvo amanhã">Filho com número novo</button>
+        <button type="button" data-exemplo="CORREIOS: Sua encomenda está retida aguardando pagamento da taxa de importação. Regularize em: correios-rastreio.xyz/br">Encomenda retida</button>
+        <button type="button" data-exemplo="Bradesco informa: compra não reconhecida de R$ 2.399,00. Caso não reconheça, ligue 0800 591 1234">Compra suspeita</button>
+        <button type="button" data-exemplo="Oi mãe, chego às 19h, pode deixar o portão aberto?">Mensagem normal</button>
+      </div>
+    </section>
+
+    <section class="regras" aria-labelledby="titulo-regras">
+      <h2 id="titulo-regras">As 5 regras que evitam quase todo golpe</h2>
+      <ol>
+        <li><strong>Pediu código que chegou por SMS? É golpe.</strong> Nenhuma empresa pede esse código por mensagem.</li>
+        <li><strong>Pediu taxa para liberar dinheiro? É golpe.</strong> Dinheiro que é seu não tem taxa de liberação.</li>
+        <li><strong>Trocou de número e pediu Pix? Ligue antes.</strong> Fale por voz com a pessoa, no número antigo.</li>
+        <li><strong>Banco não pede senha nem transferência.</strong> Desligue e ligue você para o número atrás do cartão.</li>
+        <li><strong>Não pague por link de mensagem.</strong> Digite você mesmo o site da empresa ou abra o aplicativo.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <p>O É Golpe? é grátis e não guarda nenhuma mensagem.</p>
+    <p>Versão de teste: pode errar. Não substitui o atendimento do seu banco.</p>
+  </footer>
+</div>
+
+<script src="motor.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var campo = $('texto');
+
+  var TEXTOS = {
+    golpe: { icone: '🔴', titulo: 'Tem cara de golpe', sub: 'Não pague, não clique e não passe nenhum dado.' },
+    suspeito: { icone: '🟡', titulo: 'Mensagem suspeita', sub: 'Encontramos sinais de alerta. Confirme antes de fazer qualquer coisa.' },
+    ok: { icone: '🟢', titulo: 'Não encontrei sinais de golpe', sub: 'Isso não garante que é seguro: golpes novos aparecem todo dia.' },
+    contato: { icone: '🔎', titulo: 'Ainda não dá para checar só o número', sub: 'Cole a mensagem inteira que você recebeu para uma análise melhor.' }
+  };
+
+  function status(texto, progresso) {
+    if (!texto) { $('status').hidden = true; return; }
+    $('status').hidden = false;
+    $('status-texto').textContent = texto;
+    if (typeof progresso === 'number') {
+      $('barra').hidden = false;
+      $('barra-cheia').style.width = Math.round(progresso * 100) + '%';
+    } else {
+      $('barra').hidden = true;
+    }
+  }
+
+  function preencheLista(ul, itens) {
+    ul.textContent = '';
+    itens.forEach(function (t) {
+      var li = document.createElement('li');
+      li.textContent = t;
+      ul.appendChild(li);
+    });
+  }
+
+  function endereco() {
+    var meta = document.querySelector('meta[name="egolpe:url"]');
+    var fixo = meta && meta.getAttribute('content');
+    if (fixo) return fixo;
+    return location.origin + location.pathname.replace(/index\.html$/, '');
+  }
+
+  function textoParaAvisar(r) {
+    var motivo = r.motivos && r.motivos[0] ? r.motivos[0].texto : '';
+    var link = endereco();
+    if (r.nivel === 'golpe') {
+      return '🔴 *Cuidado: essa mensagem tem cara de GOLPE.*\n' + motivo + '\n\nNão pague e não clique. Chequei no É Golpe? Você também pode checar qualquer mensagem suspeita lá: ' + link;
+    }
+    if (r.nivel === 'suspeito') {
+      return '🟡 *Atenção: essa mensagem é suspeita.*\n' + motivo + '\n\nConfirme antes de pagar ou clicar. Chequei no É Golpe?: ' + link;
+    }
+    return 'Recebeu mensagem estranha pedindo Pix, código ou taxa? Cole no É Golpe? e descubra em segundos se é golpe. É grátis: ' + link;
+  }
+
+  function mostrar(r) {
+    var info = TEXTOS[r.nivel];
+    if (!info) return;
+    var v = $('veredito');
+    v.className = 'veredito v-' + r.nivel;
+    $('v-icone').textContent = info.icone;
+    $('v-titulo').textContent = info.titulo;
+    $('v-sub').textContent = info.sub;
+
+    var vistos = {};
+    var motivos = (r.motivos || []).filter(function (m) {
+      if (vistos[m.texto]) return false;
+      vistos[m.texto] = true;
+      return true;
+    }).slice(0, 4).map(function (m) { return m.texto; });
+
+    $('bloco-porque').hidden = motivos.length === 0 || r.nivel === 'ok';
+    preencheLista($('lista-porque'), motivos);
+    preencheLista($('lista-fazer'), r.dicas || []);
+    $('bloco-fazer').hidden = !(r.dicas && r.dicas.length);
+    $('caiu').hidden = r.nivel !== 'golpe';
+    $('avisar').href = 'https://wa.me/?text=' + encodeURIComponent(textoParaAvisar(r));
+    $('avisar').lastChild.textContent = r.nivel === 'ok' || r.nivel === 'contato' ? ' Mandar o É Golpe? para a família' : ' Avisar a família no WhatsApp';
+
+    $('resultado').hidden = false;
+    $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function verificar() {
+    var texto = campo.value;
+    var r = EGolpe.analisar(texto);
+    if (r.nivel === 'vazio') {
+      status('Cole a mensagem no campo acima antes de verificar.');
+      campo.focus();
+      return;
+    }
+    status('');
+    mostrar(r);
+  }
+
+  $('verificar').addEventListener('click', verificar);
+  campo.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) verificar();
+  });
+
+  $('colar').addEventListener('click', function () {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        if (t) { campo.value = t; verificar(); }
+        else { status('Não achei nada copiado. Copie a mensagem e tente de novo.'); }
+      }).catch(function () {
+        campo.focus();
+        status('Toque e segure no campo acima e escolha "Colar".');
+      });
+    } else {
+      campo.focus();
+      status('Toque e segure no campo acima e escolha "Colar".');
+    }
+  });
+
+  // ----- leitura de print (no próprio aparelho) -----
+  var leitor = null;
+  function carregarLeitor() {
+    if (!leitor) {
+      leitor = new Promise(function (ok, erro) {
+        var s = document.createElement('script');
+        s.src = 'ocr/tesseract.min.js';
+        s.onload = ok;
+        s.onerror = function () { leitor = null; erro(new Error('não carregou')); };
+        document.head.appendChild(s);
+      });
+    }
+    return leitor;
+  }
+
+  // a leitura de print só aparece onde os arquivos do leitor foram publicados
+  $('botao-print').hidden = true;
+  $('colar').style.gridColumn = '1 / -1';
+  fetch('ocr/tesseract.min.js', { method: 'HEAD' }).then(function (r) {
+    if (r.ok) { $('botao-print').hidden = false; $('colar').style.gridColumn = ''; }
+  }).catch(function () {});
+
+  $('botao-print').addEventListener('click', function () { $('arquivo').click(); });
+  $('arquivo').addEventListener('change', function () {
+    var arquivo = this.files && this.files[0];
+    this.value = '';
+    if (!arquivo) return;
+    $('verificar').disabled = true;
+    status('Preparando a leitura do print…', 0.02);
+    carregarLeitor().then(function () {
+      var base = new URL('ocr/', location.href).href;
+      return Tesseract.createWorker('por', 1, {
+        workerPath: base + 'worker.min.js',
+        corePath: base,
+        langPath: base,
+        workerBlobURL: false,
+        logger: function (m) {
+          if (m.status === 'recognizing text') status('Lendo o print… ' + Math.round(m.progress * 100) + '%', m.progress);
+          else if (/loading|initializ/.test(m.status)) status('Preparando a leitura do print…', 0.05);
+        }
+      });
+    }).then(function (worker) {
+      return worker.recognize(arquivo).then(function (res) {
+        worker.terminate();
+        return res.data.text;
+      });
+    }).then(function (texto) {
+      texto = (texto || '').replace(/\n{2,}/g, '\n').trim();
+      if (texto.length < 6) throw new Error('vazio');
+      campo.value = texto;
+      status('');
+      verificar();
+    }).catch(function () {
+      status('Não consegui ler esse print. Copie o texto da mensagem e cole no campo acima.');
+    }).then(function () {
+      $('verificar').disabled = false;
+    });
+  });
+
+  // ----- exemplos e reinício -----
+  Array.prototype.forEach.call(document.querySelectorAll('[data-exemplo]'), function (b) {
+    b.addEventListener('click', function () {
+      campo.value = b.getAttribute('data-exemplo');
+      verificar();
+    });
+  });
+  $('outra').addEventListener('click', function () {
+    campo.value = '';
+    $('resultado').hidden = true;
+    status('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    campo.focus();
+  });
+
+  // mensagem vinda pelo endereço (?m=...)
+  var param = new URLSearchParams(location.search).get('m');
+  if (param) { campo.value = param; verificar(); }
+})();
+</script>
+</body>
+</html>
