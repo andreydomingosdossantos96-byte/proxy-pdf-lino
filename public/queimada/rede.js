@@ -1,0 +1,71 @@
+// Canal entre os dois celulares. Só passam mensagens curtas do jogo; nada é gravado.
+// Usa o tempo real do projeto Supabase já existente. Para separar de vez, troque URL e CHAVE.
+const URL_SB = 'https://xsqzssactzamewoelosj.supabase.co';
+const CHAVE = 'sb_publishable_CLChKZN9UY5z9TlBj_NNnA_XSE9blUA'; // pública por natureza
+
+// Fica na aba, para quem recarregar a página voltar para a mesma partida.
+export const meuId = (() => {
+  const novo = crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now();
+  try { return sessionStorage.queimadaId ||= novo; } catch { return novo; }
+})();
+
+function carregarBiblioteca() {
+  if (window.supabase) return Promise.resolve();
+  return new Promise((ok, falha) => {
+    const s = document.createElement('script');
+    s.src = new URL('./lib/supabase.js', import.meta.url).href;
+    s.onload = ok; s.onerror = () => falha(new Error('rede'));
+    document.head.append(s);
+  });
+}
+
+let cliente;
+export async function abrirCanal(codigo, receber) {
+  await carregarBiblioteca();
+  cliente ||= window.supabase.createClient(URL_SB, CHAVE, { auth: { persistSession: false } });
+  const canal = cliente.channel('queimada-' + codigo);
+  canal.on('broadcast', { event: 'm' }, ({ payload }) => {
+    if (payload && payload.de !== meuId) receber(payload);
+  });
+  await new Promise((ok, falha) => {
+    const limite = setTimeout(() => falha(new Error('rede')), 12000);
+    canal.subscribe(st => { if (st === 'SUBSCRIBED') { clearTimeout(limite); ok(); } });
+  });
+  return {
+    enviar: m => canal.send({ type: 'broadcast', event: 'm', payload: { ...m, de: meuId } }),
+    fechar: () => cliente.removeChannel(canal),
+  };
+}
+
+// Adversário do treino: agarra às vezes, arremessa e finta. Fala as mesmas mensagens.
+export function abrirTreino(receber, regras) {
+  let estado, timers = [];
+  const depois = (ms, f) => timers.push(setTimeout(f, ms));
+  const responder = m => receber({ ...m, de: 'robo' });
+  const arremessar = (jaFintou) => {
+    const seq = estado.seq, finta = !jaFintou && Math.random() < 0.35;
+    const voo = Math.random() < 0.5 ? regras.VOO_RAPIDO : regras.VOO_LENTO;
+    responder({ t: 'bola', id: 'r' + Math.random(), voo, finta, seq });
+    if (finta) depois(voo + 500, () => estado.seq === seq && arremessar(true));
+    else depois(voo, () => responder({ t: 'impacto', noAlvo: true, seq }));
+  };
+  return {
+    enviar(m) {
+      if (m.t === 'estado') {
+        if (estado?.seq === m.s.seq) return;
+        estado = m.s;
+        timers.forEach(clearTimeout); timers = [];
+        if (estado.fase === 'jogo' && estado.bola === 1) depois(4200 + Math.random() * 2500, () => arremessar(false));
+      }
+      if (m.t === 'impacto') {
+        const base = estado;
+        depois(200, () => {
+          const tipo = Math.random() < 0.25 ? 'agarrou' : m.noAlvo ? 'queimou' : 'desviou';
+          responder({ t: 'estado', s: regras.aplicar(base, tipo) });
+        });
+      }
+      if (m.t === 'revanche') depois(300, () => responder({ t: 'revanche' }));
+    },
+    fechar() { timers.forEach(clearTimeout); },
+  };
+}

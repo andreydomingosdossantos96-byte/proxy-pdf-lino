@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#12463B">
+<title>Queimada</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23E4472B'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Bungee;src:url(/queimada/lib/bungee.woff2);font-display:swap}
+@font-face{font-family:Rubik;font-weight:500;src:url(/queimada/lib/rubik-500.woff2);font-display:swap}
+@font-face{font-family:Rubik;font-weight:800;src:url(/queimada/lib/rubik-800.woff2);font-display:swap}
+:root{--quadra:#12463B;--fundo:#0C332B;--linha:#F4EBD3;--bola:#E4472B;--sol:#FFC233}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--quadra);color:var(--linha);font:500 17px/1.4 Rubik,system-ui,sans-serif;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:14px;min-height:56px;padding:12px 20px;font-weight:800;font-size:18px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sol);outline-offset:3px}
+button:disabled{opacity:.55}
+.cheio{background:var(--bola);color:#fff}.claro{background:var(--linha);color:var(--fundo)}
+.vazado{background:none;border:2px solid var(--linha)}
+#camera,#desenho{position:fixed;inset:0;width:100%;height:100%}
+#camera{object-fit:cover;background:#000}
+#desenho{pointer-events:none}
+
+.tela{position:fixed;inset:0;z-index:5;background:var(--quadra);overflow:auto;touch-action:pan-y;
+  padding:max(28px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
+.miolo{max-width:420px;min-height:100%;margin:auto;display:flex;flex-direction:column;gap:14px}
+/* a quadra vista de cima, com a bola parada na linha do meio */
+.quadra{position:relative;height:170px;flex:none;border:4px solid var(--linha);margin-bottom:10px}
+.quadra::before{content:"";position:absolute;inset:0 auto 0 calc(50% - 2px);width:4px;background:var(--linha)}
+.quadra::after{content:"";position:absolute;width:84px;height:84px;left:calc(50% - 42px);top:calc(50% - 42px);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ff7a55,var(--bola) 55%,#a82b15);box-shadow:0 8px 0 rgba(0,0,0,.25)}
+h1{font:400 clamp(40px,12.5vw,54px)/1 Bungee,Rubik,sans-serif}
+h2{font:400 32px/1.1 Bungee,Rubik,sans-serif}
+label{display:grid;gap:6px;font-weight:800}
+input{height:56px;border-radius:14px;border:2px solid var(--linha);background:var(--fundo);padding:0 16px;font-size:20px;width:100%;min-width:0;-webkit-user-select:text;user-select:text}
+#codigo{text-transform:uppercase;letter-spacing:.2em;font-weight:800}
+.linha{display:flex;gap:10px}.linha button{flex:none}
+.aviso{background:var(--sol);color:#33260a;border-radius:14px;padding:12px 16px}
+ol{padding-left:22px;display:grid;gap:6px}
+.sala{font:400 64px/1 Bungee,sans-serif;letter-spacing:.08em;color:var(--sol)}
+.empurra{margin-top:auto}
+.fim{background:rgba(12,51,43,.95)}
+
+#jogo{position:fixed;inset:0;z-index:2}
+.placar{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  background:var(--quadra);border-radius:16px;padding:9px 14px}
+.placar strong{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lado:last-child{text-align:right}.lado{min-width:0}
+.vidas i{display:inline-block;width:15px;height:15px;border-radius:50%;background:var(--bola);margin:3px 2px 0;border:2px solid var(--bola)}
+.vidas i.foi{background:none;border-color:rgba(244,235,211,.45)}
+#rounds{font:400 26px/1 Bungee,sans-serif;padding:0 12px}
+#recado{position:absolute;left:12px;right:12px;top:21%;text-align:center;font:400 clamp(30px,10.5vw,46px)/1.05 Bungee,sans-serif;
+  color:#fff;text-shadow:0 3px 0 #000,0 0 14px rgba(0,0,0,.8)}
+#recado small{display:block;font:800 18px/1.3 Rubik,sans-serif;margin-top:6px}
+.base{position:absolute;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px}
+#botoes{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#botoes button{min-height:92px;position:relative;overflow:hidden}
+#arremessar span{position:relative}
+#arremessar::before{content:"";position:absolute;inset:0;background:var(--sol);transform:scaleX(var(--carga,0));transform-origin:left}
+#arremessar.forte{color:#33260a}
+#estado{justify-self:center;background:var(--fundo);border-radius:10px;padding:3px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+#sair{position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 74px);min-height:44px;padding:6px 14px;font-size:15px;background:var(--fundo)}
+#deitado{display:none;position:fixed;inset:0;z-index:9;background:var(--quadra);place-content:center;text-align:center}
+@media (orientation:landscape) and (max-height:480px){#deitado{display:grid}}
+</style>
+</head>
+<body>
+<video id="camera" playsinline muted autoplay></video>
+<canvas id="desenho"></canvas>
+
+<main id="inicio" class="tela"><div class="miolo">
+  <div class="quadra" aria-hidden="true"></div>
+  <h1>Queimada</h1>
+  <p id="chamada">Dois celulares, dois jogadores no mesmo lugar. Arremesse, desvie e agarre.</p>
+  <p id="erro" class="aviso" role="alert" hidden></p>
+  <label>Seu nome <input id="nome" maxlength="12" autocomplete="nickname"></label>
+  <button id="criar" class="cheio">Criar sala</button>
+  <div class="linha" id="porCodigo"><input id="codigo" maxlength="4" placeholder="Código" aria-label="Código da sala" autocapitalize="characters" autocomplete="off"><button id="entrar" class="claro">Entrar</button></div>
+  <button id="treinar" class="vazado">Treinar sozinho</button>
+  <p>Jogue em lugar aberto, sem escada nem móvel por perto. Aponte só para quem está jogando. A imagem da câmera não sai do seu celular.</p>
+</div></main>
+
+<section id="espera" class="tela" hidden><div class="miolo">
+  <h2 id="esperaTitulo">Preparando a câmera</h2>
+  <p id="esperaTexto"></p>
+  <div id="salaCodigo" class="sala" hidden></div>
+  <button id="convidar" class="cheio" hidden>Mandar o link</button>
+  <h2>Como joga</h2>
+  <ol>
+    <li>Fiquem a uns 4 passos um do outro, com o corpo inteiro na tela.</li>
+    <li><b>Com a bola:</b> mire no adversário. Um toque no botão sai lenta, segurar sai rápida.</li>
+    <li><b>Sem a bola:</b> dê um passo para o lado para desviar, ou toque na tela quando a bola encher o círculo para agarrar.</li>
+    <li>Agarrou, quem arremessou perde a vida. Cuidado com a finta: se você tocar nela, fica sem agarrar por um tempo.</li>
+  </ol>
+  <button id="cancelar" class="vazado empurra">Cancelar</button>
+</div></section>
+
+<section id="jogo" hidden>
+  <div class="placar">
+    <div class="lado"><strong id="eu"></strong><div class="vidas" id="vidasEu"></div></div>
+    <div id="rounds">0×0</div>
+    <div class="lado"><strong id="ele"></strong><div class="vidas" id="vidasEle"></div></div>
+  </div>
+  <button id="sair">Sair</button>
+  <div id="recado" role="status"></div>
+  <div class="base">
+    <div id="estado"></div>
+    <div id="botoes"><button id="fintar" class="claro">Finta</button><button id="arremessar" class="cheio"><span>Arremessar</span></button></div>
+  </div>
+</section>
+
+<section id="fim" class="tela fim" hidden><div class="miolo">
+  <h1 id="fimTitulo" class="empurra"></h1>
+  <p id="fimTexto"></p>
+  <button id="revanche" class="cheio">Revanche</button>
+  <button id="sairFim" class="vazado">Sair</button>
+</div></section>
+
+<div id="deitado"><h2>Vire o celular em pé</h2></div>
+<script type="module" src="/queimada/jogo.js"></script>
+</body>
+</html>
