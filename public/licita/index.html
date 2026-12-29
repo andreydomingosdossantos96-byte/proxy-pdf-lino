@@ -350,7 +350,7 @@ function folha(l,its){
   p(h('b',{},'Confira no portal oficial: '),`pncp.gov.br/app/editais/${l.cnpj}/${l.ano}/${l.sequencial}`),p(`Resumo feito em ${hoje().split('-').reverse().join('/')} com dados públicos do PNCP. Não é documento do órgão. Se houver diferença, vale o edital.`),p('Contato: ____________________________________________')].filter(Boolean));
  print();
 }
-const OFERTAS=[['comissao','Comissão','5% do que você receber por aquela compra. Se não vender, não paga.'],['plano','Plano mensal','A gente procura e cuida das licitações da sua loja todo mês. Valor combinado com você.']];
+const OFERTAS=[['comissao','Comissão','5% do que você receber por aquela compra. Se não vender, não paga.'],['plano','R$ 150 por mês','Plano mensal: a gente procura e cuida das licitações da sua loja todo mês.']];
 let oferta='comissao';
 function montaOfertas(el){el.replaceChildren(...OFERTAS.map(([v,t,d])=>h('button',{class:'of',type:'button','aria-pressed':String(v===oferta),onclick(){oferta=v;montaOfertas(el)}},h('b',{},t),h('span',{},d))))}
 function pede(l,its){
