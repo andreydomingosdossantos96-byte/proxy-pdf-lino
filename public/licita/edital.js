@@ -9,17 +9,27 @@ export const TEMAS=[
  ['garantia','Garantia em dinheiro',/garantia (?:de|da|do) (?:proposta|execucao|contrato)|garantia contratual/g,'Pode exigir dinheiro parado.'],
  ['entrega','Prazo de entrega',new RegExp(`(?:entreg|forneciment)[^.;]{0,110}?${D}|${D}[^.;]{0,90}?(?:entrega|(?:ordem|autorizacao|solicitacao) de (?:fornecimento|compra)|empenho)`,'g'),'Veja se o seu fornecedor consegue.'],
  ['pagamento','Prazo de pagamento',new RegExp(`pagamento[^.;]{0,130}?${D}`,'g'),'Você precisa aguentar até receber.']];
-const RUIM=/deixar de|desacordo|falsific|sanc|infrac|multa|recurso|impugna|intimac/,NAO=/nao (?:se |sera|serao|havera|e |ha )[^.;]{0,45}(?:exig|necess|obrigat|requer)|dispensad|sem (?:exigencia|necessidade)|facultativ/;
+const RUIM=/deixar de|desacordo|falsific|sanc|infrac|multa|recurso|impugna|intimac|penalidad|perda d/,PEDE=/devera|deve |exig|apresent|obrigat|comprov|admitid|sera|prazo/;
+// "não precisa" só quando a negação está colada na própria palavra; na dúvida, o app avisa que o edital cita.
+const LIGA='(?: (?:a|o|as|os|de|da|do|dos|das|realizacao|apresentacao|entrega|qualquer|nenhuma?|previa))*[ ,:-]*$';
+const N1=new RegExp('(?:nao (?:se |sera |serao |havera |e |ha |sao )(?:faz(?:em)? )?(?:exigi\\w*|exigencia|necess\\w*|obrigat\\w*|requer\\w*)|dispensad[ao]s?|sem (?:exigencia|necessidade)|facultativ[ao]s?)'+LIGA),
+ N2=/^(?: (?:de|do|ao|previa|local|execucao|contratual|capacidade|tecnica))* (?:nao (?:sera|serao|e|sao) (?:exigid|necessari|obrigatori)|(?:e|sera|serao|fica) (?:dispensad|facultativ))/;
 export function analisa(paginas){
  const r=[];
  for(const[id,nome,rx,dica]of TEMAS){
-  let melhor=null;
+  let sim=null,nao=null;
   paginas.forEach((orig,i)=>{const t=limpa(orig);for(const m of t.matchAll(rx)){
-   const a=Math.max(0,m.index-140),b=Math.min(t.length,m.index+m[0].length+170),v=t.slice(a,b);
-   let n=0;if(RUIM.test(v))n-=4;if(/devera|exig|apresent|obrigat|comprov|prazo|sera/.test(v))n+=2;if(NAO.test(v))n+=3;if(id==='entrega'&&/entrega/.test(m[0]))n+=1;if(id==='entrega'&&/proposta|recurso|document/.test(m[0]))n-=3;
-   if(!melhor||n>melhor.n)melhor={n,pagina:i+1,nao:NAO.test(v),trecho:(a?'…':'')+orig.slice(a,b).replace(/\s+/g,' ').trim()+(b<t.length?'…':'')}}});
-  if(melhor&&melhor.n<=-2&&id!=='atestado')melhor=null;
-  r.push({id,nome,dica,achou:!!melhor,...melhor});
+   const f=m.index+m[0].length,a=Math.max(0,m.index-140),b=Math.min(t.length,f+170),v=t.slice(a,b),perto=t.slice(Math.max(0,m.index-70),f+90);
+   const neg=!/^(entrega|pagamento)$/.test(id)&&(N1.test(t.slice(Math.max(0,m.index-90),m.index))||N2.test(t.slice(f,f+70)));
+   let n=0;if(RUIM.test(perto))n-=4;if(PEDE.test(perto))n+=2;
+   if(id==='entrega'){if(/entrega/.test(m[0]))n++;if(/proposta|recurso|document/.test(m[0]))n-=3}
+   const x={n,pagina:i+1,trecho:(a?'…':'')+orig.slice(a,b).replace(/\s+/g,' ').trim()+(b<t.length?'…':'')};
+   if(neg){nao??=x}else if(!sim||n>sim.n)sim=x}});
+  // citação só em regra de multa não conta como pedido, menos para o atestado
+  if(sim&&sim.n<0&&id!=='atestado')sim=null;
+  const fraco=sim&&sim.n<2;
+  const usa=nao&&(!sim||fraco)?nao:sim;
+  r.push({id,nome,dica,achou:!!usa,nao:!!usa&&usa===nao,...usa});
  }
  return r;
 }
