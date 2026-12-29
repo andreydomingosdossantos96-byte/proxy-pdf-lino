@@ -2,13 +2,17 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Licita Brasil</title>
+<title>Tá Valendo: licitações para a sua loja</title>
 <meta name="description" content="Licitações abertas em todo o Brasil, por estado, cidade e tipo de produto.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#a9cbe0">
 <script>{const luz=()=>{let t='auto';try{t=JSON.parse(localStorage.getItem('licita.tema'))||t}catch{}const h=new Date().getHours(),n=t==='auto'?h<6||h>=18:t==='noite';document.documentElement.dataset.luz=n?'noite':'dia';document.querySelector('meta[name=theme-color]').content=n?'#050b1f':'#a9cbe0'};window.luz=luz;luz();setInterval(luz,60000);document.addEventListener('visibilitychange',luz)}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Licita">
+<meta name="apple-mobile-web-app-title" content="Tá Valendo">
+<meta property="og:title" content="Tá Valendo">
+<meta property="og:description" content="Licitações abertas em todo o Brasil para a sua loja.">
+<meta property="og:image" content="https://proxy-pdf-lino.vercel.app/licita/og.png">
+<meta property="og:type" content="website">
 <link rel="manifest" href="/licita/app.webmanifest">
 <link rel="icon" href="/licita/icone.png">
 <link rel="apple-touch-icon" href="/licita/icone.png">
@@ -34,7 +38,8 @@ button{cursor:pointer;border:0;background:none;min-height:44px}
 h1{margin:0 8px;font-size:16px;line-height:24px;font-weight:500}h1 span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1 strong{font-size:72px;line-height:72px;font-weight:700;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
 h1 em{font-style:normal;font-size:28px;line-height:32px;letter-spacing:-.02em;margin-left:6px}
-.vista{height:max(56px,calc(58svh - 184px))}
+.vista{height:max(48px,calc(58svh - 224px))}.d .vista{height:max(56px,calc(58svh - 184px))}
+.marca{display:flex;align-items:center;gap:8px;margin:0 8px 8px;font-size:28px;line-height:32px;font-weight:800;letter-spacing:-.045em}.marca .mk{width:32px;height:32px;stroke-width:0}
 .f{padding:16px;display:grid;gap:8px}
 .f input,.f select,.p input{width:100%;height:48px;border-radius:16px;border:1px solid var(--line);background-color:var(--field);padding:0 16px}
 select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:6px 6px;background-position:calc(100% - 20px) 55%,calc(100% - 14px) 55%;background-repeat:no-repeat;padding-right:32px!important;text-overflow:ellipsis}
@@ -113,6 +118,7 @@ nav{width:min(400px,calc(100% - 24px))}
 <div class="ceu" aria-hidden="true"></div>
 <div class="w">
 <header><div class="topo"><button class="g bola" id="tema" aria-label="Mudar para tema escuro"><svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.300M12 19.200v2.300M2.500 12h2.300M19.200 12h2.300M5.300 5.300l1.600 1.600M17.100 17.100l1.600 1.600M5.300 18.700l1.600-1.600M17.100 6.900l1.600-1.600"/></svg><svg class="lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg></button><p class="g pil" id="vivo">Conectando</p><button class="g bola" id="atual" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400L20 9M20 4v5h-5"/></svg></button></div>
+<p class="marca"><svg class="mk" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" ><path d="M9 40 17.500 13a5 5 0 0 1 4.800-3.500h55.400a5 5 0 0 1 4.800 3.500L91 40z" fill="currentColor"/><path d="M9 39.500a10.250 10.250 0 0 0 20.500 0 10.250 10.250 0 0 0 20.500 0 10.250 10.250 0 0 0 20.500 0 10.250 10.250 0 0 0 20.500 0z" fill="#22b863"/><path d="M18 58v24a7 7 0 0 0 7 7h50a7 7 0 0 0 7-7V58" fill="none" stroke="currentColor" stroke-width="9.500" stroke-linecap="round"/><path d="M36.500 66 46.500 76 64 56.500" fill="none" stroke="#22b863" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>Tá Valendo</p>
 <h1 aria-live="polite"><span id="onde">Abertas agora no Brasil</span><strong id="num">…</strong><em id="uni"></em></h1></header>
 
 <main>
@@ -347,7 +353,7 @@ function folha(l,its){
   its&&its.length>ls.length&&p(`A compra tem ${its.length} itens${its.length===200?' ou mais':''}. A lista completa está no portal.`),
   l.srp&&p('Registro de preços: o órgão compra aos poucos e não é obrigado a comprar tudo.'),
   h('h2',{},'Documentos que costumam pedir (confira no edital)'),h('div',{class:'ck'},...['CNPJ e contrato social','Certidão federal','Certidão estadual','Certidão municipal','FGTS','Trabalhista (CNDT)','Falência','Balanço'].map(x=>h('div',{},x))),
-  p(h('b',{},'Confira no portal oficial: '),`pncp.gov.br/app/editais/${l.cnpj}/${l.ano}/${l.sequencial}`),p(`Resumo feito em ${hoje().split('-').reverse().join('/')} com dados públicos do PNCP. Não é documento do órgão. Se houver diferença, vale o edital.`),p('Contato: ____________________________________________')].filter(Boolean));
+  p(h('b',{},'Confira no portal oficial: '),`pncp.gov.br/app/editais/${l.cnpj}/${l.ano}/${l.sequencial}`),p(`Resumo feito em ${hoje().split('-').reverse().join('/')} com dados públicos do PNCP. Não é documento do órgão. Se houver diferença, vale o edital.`),p('Contato: ____________________________________________'),p(h('b',{},'Tá Valendo'),', licitações para a sua loja')].filter(Boolean));
  print();
 }
 const OFERTAS=[['comissao','Comissão','5% do que você receber por aquela compra. Se não vender, não paga.'],['plano','R$ 150 por mês','Plano mensal: a gente procura e cuida das licitações da sua loja todo mês.']];
