@@ -22,26 +22,41 @@ export const ADVERSARIOS = [
     pele: '#B87A50', camisa: '#FFC233', calca: '#F4EBD3', cabelo: '#1C1F24', topo: 'coroa' },
 ];
 
+// O Paredão vai ficando pior a cada bola. nivel é atualizado por quem arremessa.
+const TODAS = ['minha', 'raio', 'foguete', 'ioio', 'fantasma', 'bumerangue', 'gemeas', 'chumbo', 'camaleao', 'ima', 'cacto'];
+export const paredao = () => ({ nome: 'Paredão', anda: 1, pega: 0, desvia: 0, nivel: 0, pressa: true, numero: '',
+  get forte() { return Math.min(.9, .1 + this.nivel * .03); }, get finta() { return this.nivel < 6 ? 0 : .22; },
+  get suprema() { return this.nivel < 15 ? 0 : .1; }, get curva() { return this.nivel < 9 ? 0 : .4; },
+  get bolas() { return TODAS.slice(0, 1 + Math.floor(this.nivel / 3)); },
+  pele: '#C96F4A', camisa: '#A8472B', calca: '#6E2C1A', cabelo: '#6E2C1A', topo: 'faixa' });
+
+// Boneco de quem está jogando de longe, montado com as escolhas da pessoa.
+export const bonecoDe = ({ nome, visual: v }) => ({ nome, anda: .5, numero: v.letras, pele: v.pele, cabelo: v.cabelo, camisa: v.cor, calca: v.cor2, topo: 'curto', fantasia: v.fantasia });
+
 const G = Math.PI / 180;
-let base, comGiro, fuga;
-export function posicionar() { base = null; fuga = null; }
+let base, comGiro, fuga, tombo = 0, tomboAlvo = 0, tomboT = 0;
+// Inclinação que o outro celular avisou. É só para mostrar: quem decide se desviou é o celular dele.
+export function tombar(graus) { tomboAlvo = Math.max(-25, Math.min(25, Number(graus) || 0)); }
+export function tombado(t) { const dt = Math.min(100, Math.max(0, t - tomboT)); tomboT = t; return tombo += (tomboAlvo - tombo) * (1 - Math.exp(-dt / 70)); }
+export function posicionar() { base = null; fuga = null; tombo = tomboAlvo = 0; }
 export function fugir(atraso) { fuga = { t: performance.now() + atraso, lado: Math.random() < .5 ? -1 : 1 }; }
 
-function angulo(adv, t) {
+function angulo(adv, t, parado) {
   const s = t / 1000 * adv.anda;
   let a = 11 * Math.sin(s * .9) + 5 * Math.sin(s * 2.3 + 1);
   if (fuga) { const x = (t - fuga.t) / 1000; if (x > 0 && x < 1.3) a += fuga.lado * 17 * Math.min(1, x / .2) * (x > .8 ? 1 - (x - .8) / .5 : 1); }
+  if (!parado) a += tombo * .7;
   return a * G;
 }
 // Direção do adversário no mundo. Sem giroscópio, fica na frente da câmera.
-export function direcao(adv, m, temGiro, w, h, t = performance.now()) {
+export function direcao(adv, m, temGiro, w, h, t = performance.now(), parado = false) {
   // zero é uma direção válida, por isso não basta testar !base
   if (!Number.isFinite(base) || comGiro !== temGiro) { comGiro = temGiro; const d = raio(m, w / 2, h / 2, w, h); base = temGiro ? Math.atan2(d[0], d[1]) : 0; }
-  const a = base + angulo(adv, t);
+  const a = base + angulo(adv, t, parado);
   return temGiro ? [Math.sin(a), Math.cos(a), -.06] : [Math.sin(a), -.06, -Math.cos(a)];
 }
-export function caixa(adv, m, temGiro, w, h, t) {
-  const p = projetar(m, direcao(adv, m, temGiro, w, h, t), w, h);
+export function caixa(adv, m, temGiro, w, h, t, parado) {
+  const p = projetar(m, direcao(adv, m, temGiro, w, h, t, parado), w, h);
   if (!p) return null;
   const alt = foco(w, h) * .48, larg = alt * .34;
   return { x: p.x - larg / 2, y: p.y - alt / 2, w: larg, h: alt };
@@ -65,7 +80,7 @@ export function desenhar(g, adv, x, y, h, t, { bola, fuiBem, inclina = 0 } = {})
   // tronco
   g.fillStyle = adv.camisa; g.strokeStyle = '#15100E'; g.lineWidth = 1.7;
   g.beginPath(); g.moveTo(-13, -17); g.quadraticCurveTo(0, -22, 13, -17); g.lineTo(11, 15); g.lineTo(-11, 15); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '11px Bungee, sans-serif'; g.textAlign = 'center'; g.fillText(String(ADVERSARIOS.indexOf(adv) + 1), 0, 2);
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '11px Bungee, sans-serif'; g.textAlign = 'center'; g.fillText(adv.numero ?? String(ADVERSARIOS.indexOf(adv) + 1), 0, 2);
   if (bola) { braco(0); braco(1); g.drawImage(bola, -8, -12, 16, 16); }
   // cabeça
   const cy = -33;
@@ -78,6 +93,7 @@ export function desenhar(g, adv, x, y, h, t, { bola, fuiBem, inclina = 0 } = {})
   if (adv.topo === 'bone') { g.fillStyle = '#2F6FE0'; g.fillRect(-14, cy - 14, 28, 9); }
   g.restore();
   if (adv.topo === 'bone') traço([[-3, cy - 5], [16, cy - 5]], 2.4, '#2F6FE0');
+  if (adv.fantasia) vestir(g, adv.fantasia, 0, cy - 11, 24);
   if (adv.topo === 'coroa') vestir(g, 'coroa', 0, cy - 11, 20);
   if (adv.topo === 'antena') { traço([[0, cy - 13], [0, cy - 21]], 1.6, '#C7D0D6'); circulo(0, cy - 23, 3, '#E4472B'); }
   g.fillStyle = '#15100E';

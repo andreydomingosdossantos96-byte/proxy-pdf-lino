@@ -40,7 +40,7 @@ export async function ligarCamera() {
 const ATRASO_CAMERA = 60; // a imagem mostrada é um pouco mais velha que o giro
 let worker, local, ligado = false;
 let tempos = [];
-export const visao = { caixas: [], t: 0, giro: IDENTIDADE, ms: 0, tipo: 'cpu', erro: '' };
+export const visao = { parada: false, caixas: [], t: 0, giro: IDENTIDADE, ms: 0, tipo: 'cpu', erro: '' };
 
 // Cada modelo fica no seu próprio worker: o MediaPipe não carrega duas vezes no mesmo.
 function novoWorker() {
@@ -129,7 +129,7 @@ export async function rodarDeteccao() {
   ligado = true;
   let falhas = 0;
   for (;;) {
-    if (video.readyState >= 2 && video.videoWidth && !document.hidden) {
+    if (video.readyState >= 2 && video.videoWidth && !document.hidden && !visao.parada) {
       try {
         await umaVez();
         falhas = 0; visao.erro = '';

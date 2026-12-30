@@ -21,6 +21,7 @@ export const MODOS = {
   sorteio: { nome: 'Sorteio', texto: 'A bola sai aleatória', fala: 'sorteio' },
   dobro: { nome: 'Moral em dobro', texto: 'A barra enche duas vezes mais rápido', fala: 'dobro' },
 };
+export const nomeModo = m => m === 'paredao' ? 'Paredão' : MODOS[m]?.nome;
 export const vidasDo = modo => modo === 'subita' ? 1 : VIDAS;
 export function sortearModo(atual, sorte) {
   const ids = Object.keys(MODOS).filter(m => m !== 'normal' && m !== atual);
@@ -80,7 +81,7 @@ export function aplicar(s, tipo, { perfeita = false, raspou = false, suprema = f
 
 // Água gelada: só quem está com a bola usa, então não briga com a jogada do outro.
 export function curar(s, quem) {
-  if (s.fase !== 'jogo' || s.bola !== quem || s.vidas[quem] >= vidasDo(s.modo)) return s;
+  if (s.fase !== 'jogo' || (s.modo !== 'paredao' && s.bola !== quem) || s.vidas[quem] >= vidasDo(s.modo)) return s;
   const vidas = [...s.vidas]; vidas[quem]++;
   return { ...s, seq: s.seq + 1, vidas, ultimo: { tipo: 'cura', ataque: quem } };
 }
@@ -109,6 +110,28 @@ export function desviouInclinando(tombo, lado, precisa) {
   if (lado) { const caiuNela = foi >= precisa && (tombo < 0 ? 1 : -1) === lado; return { noAlvo: caiuNela, raspou: false }; }
   return { noAlvo: foi < precisa, raspou: foi >= precisa && foi < precisa + 7 };
 }
+
+// ---- fôlego: contra boneco (torneio, paredão e à distância), inclinar para desviar cansa ----
+// Sem isso dava para escapar de tudo e o round nunca acabava. Agarrar ou levar bolada devolve tudo.
+export const FOLEGO = 2;
+export const precisaInclinar = (folego, bola) => folego < 1 ? Infinity : bola === 'ima' ? 28 : 16;
+
+// ---- paredão: sozinho, bolas sem parar, até acabarem as vidas ----
+export const novoParedao = (numero = 1, seq = 1) => ({ ...novaPartida(numero, seq), modo: 'paredao', bola: 1, vidas: [VIDAS, 0], pontos: 0, combo: 0 });
+export const multiplicador = combo => Math.min(5, 1 + Math.floor(combo / 5));
+export function aplicarParedao(s, tipo, { perfeita = false, raspou = false, suprema = false } = {}) {
+  if (s.fase !== 'jogo') return s;
+  const vale = tipo === 'agarrou' ? (perfeita ? 5 : 3) : tipo === 'desviou' ? (raspou ? 2 : 1) : 0;
+  const n = { ...s, seq: s.seq + 1, ritmo: s.ritmo + 1, vidas: [...s.vidas], pontos: s.pontos + vale * multiplicador(s.combo),
+    combo: tipo === 'queimou' ? 0 : s.combo + (vale ? 1 : 0), ultimo: { tipo, ataque: 1, perfeita, raspou, suprema } };
+  if (tipo === 'queimou') n.vidas[0] = Math.max(0, n.vidas[0] - (suprema ? 2 : 1));
+  if (!n.vidas[0]) { n.fase = 'fim'; n.vencedor = 1; }
+  return n;
+}
+
+// ---- sala: 4 letras no mesmo lugar, 5 letras à distância ----
+export const codigoValido = c => /^[a-z]{4,5}$/i.test(c || '');
+export const codigoLonge = c => String(c).length === 5;
 
 // Em empate de sequência vale a versão de quem criou a sala.
 export const deveAdotar = (meu, dele, eleCriouASala) =>

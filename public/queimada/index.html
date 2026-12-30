@@ -99,6 +99,11 @@ ol{padding-left:22px;display:grid;gap:6px}
 #mao button:disabled canvas{opacity:.35}
 #mao span{position:absolute;inset:0;display:grid;place-items:center;font:400 26px/1 Bungee,sans-serif;color:#fff}
 #nomeBola{justify-self:center;font-weight:800;text-shadow:0 1px 4px #000}
+.discreto{background:none;color:var(--linha);text-decoration:underline;font-weight:500;font-size:16px}
+[data-modo=longe] .perto,[data-modo=perto] .longe{display:none}
+#jogo.paredao #mao,#jogo.paredao #moral,#jogo.paredao .troca,#jogo.paredao #nomeBola{display:none}
+#jogo.paredao #vidasEle{font-weight:800;font-size:14px}
+#salas{display:grid;gap:14px}
 .par button{flex:1 1 0;padding:12px 8px}
 #abas{display:grid;grid-template-columns:1fr 1fr 1.25fr;position:sticky;top:0;z-index:2;background:var(--quadra);box-shadow:0 -28px 0 28px var(--quadra);clip-path:inset(-28px 0 0 0);padding-bottom:6px;gap:6px}
 #abas button{min-height:48px;padding:6px 4px;font-size:16px;background:var(--fundo)}
@@ -107,7 +112,7 @@ ol{padding-left:22px;display:grid;gap:6px}
 .fichas canvas{display:block;width:44px;margin:0 auto 4px}
 .amostra{display:block;height:26px;border-radius:8px;margin-bottom:6px;background:linear-gradient(90deg,var(--quadra) 40%,var(--bola) 40% 70%,var(--sol) 70%)}
 .icone{flex:none;width:52px;height:52px;border-radius:50%;background:var(--linha);color:var(--fundo);display:grid;place-items:center}.icone svg{width:30px}
-#provador canvas{width:150px;display:block;margin:auto}
+#provador{display:flex;justify-content:center;align-items:center;gap:24px}#provador canvas{height:150px;display:block}
 .rotulo{font-weight:800;margin-bottom:-6px}
 .cores{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .cores button{min-height:48px;padding:0;border:3px solid var(--fundo)}
@@ -133,19 +138,22 @@ ol{padding-left:22px;display:grid;gap:6px}
 <main id="inicio" class="tela"><div class="miolo">
   <div class="quadra" aria-hidden="true"><div id="capa"></div></div>
   <h1>Queimada</h1>
-  <p id="chamada">Dois celulares, dois jogadores no mesmo lugar. Arremesse, desvie e agarre.</p>
+  <p id="chamada">Arremesse, desvie e agarre. Com um amigo aí do lado, com um amigo longe ou sozinho.</p>
   <p id="historico"></p>
   <p id="erro" class="aviso" role="alert" hidden></p>
   <label>Seu nome <input id="nome" maxlength="12" autocomplete="nickname"></label>
-  <button id="criar" class="cheio">Criar sala</button>
-  <div class="linha" id="porCodigo"><input id="codigo" maxlength="4" placeholder="Código" aria-label="Código da sala" autocapitalize="characters" autocomplete="off"><button id="entrar" class="claro">Entrar</button></div>
-  <div class="linha par"><button id="abrirBolas" class="vazado">Personalizar</button><button id="treinar" class="claro">Torneio da rua</button></div>
+  <div id="salas"><p class="rotulo">Criar sala para jogar</p><div class="linha par"><button id="criar" class="cheio">No mesmo lugar</button><button id="criarLonge" class="cheio">Cada um na sua casa</button></div></div>
+  <div class="linha" id="porCodigo"><input id="codigo" maxlength="5" placeholder="Código" aria-label="Código da sala" autocapitalize="characters" autocomplete="off"><button id="entrar" class="claro">Entrar</button></div>
+  <div class="linha par"><button id="abrirBolas" class="vazado">Personalizar</button><button id="treinar" class="claro">Jogar sozinho</button></div>
   <p>Jogue em lugar aberto, sem escada nem móvel por perto. Aponte só para quem está jogando. A imagem da câmera só sai do seu celular se você postar um lance.</p>
 </div></main>
 
 <section id="torneio" class="tela" hidden><div class="miolo">
+  <h2>Paredão</h2>
+  <p>Bola atrás de bola, cada vez pior, até acabarem as 3 vidas. <span id="recorde"></span></p>
+  <button id="paredao" class="cheio">Encarar o Paredão</button>
   <h2>Torneio da rua</h2>
-  <p>Para jogar sozinho. O adversário aparece no meio da sua sala: gire para achar, mire e arremesse. Para desviar, incline o celular na hora.</p>
+  <p>O adversário aparece no meio da sua sala: gire para achar, mire e arremesse. Para desviar, incline o celular na hora.</p>
   <div id="adversarios" class="lista"></div>
   <button id="fecharTorneio" class="vazado">Voltar</button>
 </div></section>
@@ -163,6 +171,8 @@ ol{padding-left:22px;display:grid;gap:6px}
     <p class="rotulo">Desenho</p><div id="estampa" class="fichas"></div>
     <label>Letras ou número <input id="letras" maxlength="2" autocomplete="off" placeholder="Até 2"></label>
     <p class="rotulo">Rastro da bola</p><div id="rastro" class="fichas"></div>
+    <p class="rotulo">Sua pele no boneco</p><div id="pele" class="cores"></div>
+    <p class="rotulo">Seu cabelo no boneco</p><div id="cabelo" class="cores"></div>
     <p class="rotulo">Fantasia</p>
     <p>Aparece na sua cabeça, na câmera de quem joga contra você.</p>
     <div id="fantasia" class="fichas"></div>
@@ -186,9 +196,11 @@ ol{padding-left:22px;display:grid;gap:6px}
   <button id="convidar" class="cheio" hidden>Mandar o link</button>
   <h2>Como joga</h2>
   <ol>
-    <li>Fiquem a uns 4 passos um do outro, com o corpo inteiro na tela.</li>
+    <li class="perto">Fiquem a uns 4 passos um do outro, com o corpo inteiro na tela.</li>
+    <li class="longe">Seu amigo aparece como boneco no meio da sua sala. Gire o celular para achar.</li>
     <li><b>Com a bola:</b> escolha qual jogar e mire no corpo. Um toque sai normal, segurar sai rápida e arrastar o botão para o lado faz curva. Você tem 7 segundos.</li>
-    <li><b>Sem a bola:</b> dê um passo para o lado, ou toque quando a bola encher o círculo para agarrar.</li>
+    <li class="longe"><b>Sem a bola:</b> incline o celular na hora para desviar, ou toque quando a bola encher o círculo para agarrar. O fôlego dá para 2 desvios; agarrar recupera.</li>
+    <li class="perto"><b>Sem a bola:</b> dê um passo para o lado, ou toque quando a bola encher o círculo para agarrar.</li>
     <li>Agarrou, quem arremessou perde a vida. Agarrou em cima da hora, sua próxima bola sai turbinada.</li>
     <li>Tocou numa finta? Fica 3 segundos sem agarrar.</li>
     <li>Cada bola do round sai mais rápida que a anterior, e cada round novo sorteia uma regra.</li>
@@ -226,6 +238,7 @@ ol{padding-left:22px;display:grid;gap:6px}
   <p id="fimTexto"></p>
   <button id="revanche" class="cheio">Revanche</button>
   <div class="linha par"><button id="postarPlacar" class="vazado">Postar o placar</button><button id="sairFim" class="vazado">Sair</button></div>
+  <button id="copiar" class="discreto">Copiar relatório da partida</button>
 </div></section>
 
 <div id="deitado"><h2>Vire o celular em pé</h2></div>

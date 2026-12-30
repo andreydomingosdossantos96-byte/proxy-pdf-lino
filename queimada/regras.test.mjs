@@ -175,3 +175,23 @@ test('detecção aproxima de longe, abre de perto e alterna sem ninguém', () =>
   assert.equal(R.proximoPerto(false, c(.2, .5)), false); assert.equal(R.proximoPerto(false, c(0, 1)), true);
   assert.equal(R.proximoPerto(true, c(.2, .8)), true); assert.equal(R.proximoPerto(true, c(.4, .2)), false);
 });
+test('fôlego: sem ele inclinar não salva', () => {
+  assert.equal(R.desviouInclinando(30, 0, R.precisaInclinar(2, 'minha')).noAlvo, false);
+  assert.equal(R.desviouInclinando(80, 0, R.precisaInclinar(0, 'minha')).noAlvo, true);
+  assert.equal(R.desviouInclinando(20, 0, R.precisaInclinar(1, 'ima')).noAlvo, true);
+});
+test('paredão: bola sempre volta, combo multiplica, bolada zera o combo e acaba em zero vidas', () => {
+  let s = R.novoParedao();
+  for (let i = 0; i < 6; i++) s = R.aplicarParedao(s, 'desviou');
+  assert.deepEqual([s.pontos, s.combo, s.bola, s.fase], [5 + 2, 6, 1, 'jogo']);
+  s = R.aplicarParedao(s, 'agarrou', { perfeita: true }); assert.equal(s.pontos, 17);
+  s = R.aplicarParedao(s, 'queimou'); assert.deepEqual([s.vidas[0], s.combo, s.pontos], [2, 0, 17]);
+  s = R.curar(s, 0); assert.equal(s.vidas[0], 3);
+  s = R.aplicarParedao(R.aplicarParedao(s, 'queimou', { suprema: true }), 'queimou');
+  assert.deepEqual([s.fase, s.vencedor], ['fim', 1]);
+  assert.equal(R.aplicarParedao(s, 'agarrou'), s);
+});
+test('código da sala diz se é à distância', () => {
+  assert.ok(R.codigoValido('abcd') && R.codigoValido('ABCDE') && !R.codigoValido('abc') && !R.codigoValido('abcdef') && !R.codigoValido(null));
+  assert.deepEqual([R.codigoLonge('ABCD'), R.codigoLonge('ABCDE')], [false, true]);
+});

@@ -23,6 +23,9 @@ let mochila = R.limparMochila(ler('queimadaMochila')), usadas = new Set(), ativa
 let curva = 0, dedoX = 0;           // -1 esquerda, 1 direita
 const visto = ler('queimadaDicas', { ataque: 0, defesa: 0 });
 let moral = 0, armada = false, sequencia = 0;  // barra de Moral, Suprema pronta, jogadas boas seguidas
+let longe = false, boneco = null;   // cada um na sua casa; e quem é desenhado na câmera (torneio, paredão ou amigo longe)
+let solo = 0, folego = R.FOLEGO;    // solo: índice do torneio ou 'paredao'
+let quadros = 0, tempoJogado = 0;   // para o relatório
 let adv = 0, bemEm = 0, ultimaZoada = 0;       // adversário do torneio
 let sessao = 0;                    // invalida esperas de uma sala que já foi fechada
 
@@ -53,29 +56,33 @@ function vidas(el, n) {
 // ---------- entrada ----------
 const meuNome = () => $('nome').value.trim().slice(0, 12) || 'Jogador';
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const sortear = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), n => LETRAS[n % LETRAS.length]).join('');
+const sortear = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), n => LETRAS[n % LETRAS.length]).join('');
 const pausa = ms => new Promise(r => setTimeout(r, ms));
 
 async function preparar(modo) {
   const s = ++sessao;
   erro('');
   try { localStorage.queimadaNome = meuNome(); } catch {}
-  definirNarrador(modo !== 'entrar');
+  codigo = $('codigo').value.trim().toUpperCase();
+  longe = modo === 'criarLonge' || (modo === 'entrar' && R.codigoLonge(codigo));
+  const solitario = modo === 'treino', cria = modo === 'criar' || modo === 'criarLonge';
+  $('espera').dataset.modo = longe ? 'longe' : 'perto';
+  definirNarrador(modo !== 'entrar' || longe);
   ligarSom();
   $('salaCodigo').hidden = $('convidar').hidden = true;
   $('esperaTitulo').textContent = 'Preparando a câmera';
-  $('esperaTexto').textContent = modo === 'treino' ? '' : 'Na primeira vez baixa uns 20 MB. Se puder, use o Wi-Fi.';
+  $('esperaTexto').textContent = solitario || longe ? '' : 'Na primeira vez baixa uns 20 MB. Se puder, use o Wi-Fi.';
   mostrar('espera');
   try {
     await V.ligarGiro();       // precisa ser o primeiro pedido depois do toque
     await V.ligarCamera();
     navigator.wakeLock?.request('screen').catch(() => {});
-    if (modo === 'treino') { if (s === sessao) comecarTreino(); return; } // o adversário é desenhado: não precisa do detector
-    await V.carregarDetector();
+    visao.parada = solitario || longe;
+    if (solitario) { if (s === sessao) comecarTreino(); return; } // o adversário é desenhado: não precisa do detector
+    if (!longe) { await V.carregarDetector(); if (s === sessao) V.rodarDeteccao(); }
     if (s !== sessao) return;
-    V.rodarDeteccao();
-    eu = modo === 'criar' ? 0 : 1;
-    codigo = modo === 'criar' ? sortear() : $('codigo').value.trim().toUpperCase();
+    eu = cria ? 0 : 1;
+    if (cria) codigo = sortear(longe ? 5 : 4);
     const c = await abrirCanal(codigo, receber);
     if (s !== sessao) return c.fechar();
     canal = c;
@@ -83,7 +90,7 @@ async function preparar(modo) {
     $('salaCodigo').hidden = false;
     if (eu === 0) {
       $('esperaTitulo').textContent = 'Chame o adversário';
-      $('esperaTexto').textContent = 'Ele abre o link ou digita este código:';
+      $('esperaTexto').textContent = longe ? 'Pode ser de qualquer lugar. Ele abre o link ou digita este código:' : 'Ele abre o link ou digita este código:';
       $('convidar').hidden = false;
       return;
     }
@@ -108,10 +115,11 @@ async function preparar(modo) {
 function comecarTreino() {
   canal?.fechar();
   treino = true; eu = 0; estado = undefined;
+  boneco = solo === 'paredao' ? T.paredao() : T.ADVERSARIOS[adv];
   T.posicionar();
-  canal = abrirTreino(receber, R, B, T.ADVERSARIOS[adv], T.fugir);
-  rival = { id: 'robo', nome: T.ADVERSARIOS[adv].nome };
-  adotar(R.novaPartida());
+  canal = abrirTreino(receber, R, B, boneco, T.fugir);
+  rival = { id: 'robo', nome: boneco.nome };
+  adotar(solo === 'paredao' ? R.novoParedao() : R.novaPartida());
   canal.enviar({ t: 'estado', s: estado });
 }
 const pontos = () => Number(ler('queimadaPontos', 0)) || 0;
@@ -127,7 +135,7 @@ function sair() {
   const c = canal; setTimeout(() => c?.fechar(), 300);
   canal = rival = estado = minha = dele = undefined;
   pedacos = []; tremor = clarao = 0;
-  treino = queroRevanche = eleQuer = false; carga = castigo = fumacaAte = 0; armada = false;
+  treino = longe = queroRevanche = eleQuer = false; boneco = null; carga = castigo = fumacaAte = 0; armada = false;
   batida(false); clipe.parar(); pintarHistorico();
   mostrar('inicio');
 }
@@ -138,6 +146,7 @@ function receber(m) {
     const sumiu = rival && agora() - ultimoSinal > 6000;
     if (rival && rival.id !== m.de && !sumiu) return canal.enviar({ t: 'cheio', para: m.de });
     rival = { id: m.de, nome: String(m.nome).slice(0, 12), patente: m.patente | 0, visual: B.limparVisual(m.visual) };
+    if (longe) boneco = T.bonecoDe(rival);
     ultimoSinal = agora();
     canal.enviar({ t: 'bemvindo', para: m.de, nome: meuNome(), patente: R.patente(pontos()), visual });
     if (!estado) adotar(R.novaPartida()); else pintar();
@@ -145,6 +154,7 @@ function receber(m) {
   }
   if (m.t === 'bemvindo' && m.para === meuId) {
     rival = { id: m.de, nome: String(m.nome).slice(0, 12), patente: m.patente | 0, visual: B.limparVisual(m.visual) };
+    if (longe) boneco = T.bonecoDe(rival);
     ultimoSinal = agora();
     return;
   }
@@ -168,14 +178,16 @@ function receber(m) {
   }
   if (m.t === 'impacto' && dele && m.seq === dele.seq) {
     dele.impacto = true; dele.noAlvo = m.noAlvo; dele.raspou = !!m.raspou;
-    if (treino && V.temGiro()) { // no torneio, desviar é inclinar o celular na hora
-      if (!m.errou) Object.assign(dele, R.desviouInclinando(R.inclinacao(V.giroEm()) - dele.tombo, dele.lado, dele.bola.id === 'ima' ? 28 : 16));
+    if (boneco && V.temGiro()) { // contra boneco, desviar é inclinar o celular na hora
+      const tombo = R.inclinacao(V.giroEm()) - dele.tombo, precisa = R.precisaInclinar(folego, dele.bola.id);
+      if (!m.errou) Object.assign(dele, R.desviouInclinando(tombo, dele.lado, precisa), { cansou: Math.abs(tombo) >= precisa });
     }
   }
   if (m.t === 'item' && (m.id === 'lenta' || m.id === 'fumaca')) {
     if (m.id === 'lenta') freado = true; else fumacaAte = agora() + 2800;
     balao(R.FERRAMENTAS[m.id].nome + '!');
   }
+  if (m.t === 'tombo' && longe) T.tombar(m.v);
   if (m.t === 'zoa' && ZOEIRAS[m.i]) balao(ZOEIRAS[m.i]);
   if (m.t === 'revanche') { eleQuer = true; talvezRevanche(); }
   if (m.t === 'tchau') { const n = rival.nome; sair(); erro(n + ' saiu da partida.'); }
@@ -188,7 +200,8 @@ function balao(texto) {
 }
 function trocarEstado(novo) { adotar(novo); canal.enviar({ t: 'estado', s: estado }); }
 function mudar(tipo, extra) {
-  adotar(R.aplicar(estado, tipo, extra));
+  if (dele?.cansou && tipo === 'desviou') folego--;
+  adotar((estado.modo === 'paredao' ? R.aplicarParedao : R.aplicar)(estado, tipo, extra));
   canal.enviar({ t: 'estado', s: estado });
 }
 
@@ -197,6 +210,7 @@ function adotar(s) {
   const comeco = !estado || s.partida !== estado.partida;
   estado = s; minha = dele = undefined; carga = curva = 0;
   if (s.ultimo.tipo !== 'cura') fintou = false;
+  if (comeco || s.ultimo.round != null || ['queimou', 'agarrou'].includes(s.ultimo.tipo)) folego = R.FOLEGO;
   if (comeco || s.ultimo.round != null) { usadas = new Set(); ativas = {}; freado = false; fumacaAte = 0; }
   const u = s.ultimo, souAtaque = u.ataque === eu;
   liberaEm = agora() + R.esperaDe(u);
@@ -206,12 +220,16 @@ function adotar(s) {
     moral = 0; armada = false; sequencia = 0; clipe.zerar(); $('balao').hidden = true;
     conta = { queimou: 0, agarrou: 0, perfeitas: 0, desviou: 0 };
     pintarMao();
-    mostrar('jogo');
-    if (treino) recado(`Cadê ${rival.nome}?`, V.temGiro() ? 'Gire para mirar. Incline o celular para desviar.' : 'Mire nele. Toque na hora certa para agarrar.', 4000);
+    mostrar('jogo'); quadros = tempoJogado = 0;
+    if (longe) T.posicionar();
+    $('jogo').classList.toggle('paredao', s.modo === 'paredao');
+    if (s.modo === 'paredao') recado('Paredão', 'Agarre e desvie. 3 vidas, sem parar', 4000);
+    else if (boneco) recado(`Cadê ${rival.nome}?`, V.temGiro() ? 'Gire para mirar. Incline o celular para desviar.' : 'Mire nele. Toque na hora certa para agarrar.', 4000);
     else recado('Afastem-se', `4 passos. ${rival.nome} é ${nomePatente(rival.patente)}`, 3500);
     sons.apito(); falar('bora', .4);
   } else {
-    const [a, b] = {
+    const muro = s.modo === 'paredao';
+    let [a, b] = {
       queimou: souAtaque ? ['Queimou!', rival.nome + ' perdeu uma vida'] : ['Queimado!', 'Você perdeu uma vida'],
       agarrou: souAtaque ? [u.perfeita ? 'Perfeita!' : 'Agarrou!', rival.nome + (u.perfeita ? ' volta com bola turbinada' : ' pegou a sua bola')]
         : [u.perfeita ? 'Perfeita!' : 'Agarrou!', u.perfeita ? 'Sua próxima bola sai turbinada' : rival.nome + ' perdeu uma vida'],
@@ -220,6 +238,8 @@ function adotar(s) {
       cura: souAtaque ? ['Refrescou!', 'Uma vida a mais'] : ['Água gelada', rival.nome + ' recuperou uma vida'],
       tempo: souAtaque ? ['Demorou!', 'A bola passou para o outro lado'] : ['A bola é sua'],
     }[u.tipo];
+    if (muro && u.tipo !== 'queimou' && u.tipo !== 'cura') b = R.multiplicador(s.combo) > 1 ? `Valendo ${R.multiplicador(s.combo)}×` : '';
+    if (boneco && V.temGiro() && !souAtaque && u.tipo === 'desviou' && !folego) b = 'Sem fôlego: agarre a próxima';
     if (u.volta) { recadoVolta = souAtaque ? 'Ela voltou para você' : 'Cuidado, ela voltou para ' + rival.nome; }
     if (u.tipo !== 'cura') { visto[souAtaque ? 'ataque' : 'defesa']++; gravar('queimadaDicas', visto); }
     const venci = u.round === eu, bom = u.tipo === 'queimou' ? souAtaque : u.tipo === 'agarrou' && !souAtaque;
@@ -254,22 +274,29 @@ function adotar(s) {
     else sons.nada();
   }
   if (s.fase === 'fim') {
-    const n = s.partida;
+    const n = s.partida, muro = s.modo === 'paredao', recorde = ler('queimadaRecorde', 0);
     $('fimTitulo').textContent = s.vencedor === eu ? 'Você venceu!' : rival.nome + ' venceu';
     const venci = s.vencedor === eu;
     batida(false); falar(venci ? 'acabou' : 'perdeu', .5);
     const patenteAntes = R.patente(pontos());
-    const ganho = Math.round(((venci ? 30 : 10) + conta.queimou * 2 + conta.agarrou * 4 + conta.perfeitas * 6 + conta.desviou * 2) * (treino ? .5 : 1));
+    let ganho = Math.round(((venci ? 30 : 10) + conta.queimou * 2 + conta.agarrou * 4 + conta.perfeitas * 6 + conta.desviou * 2) * (treino ? .5 : 1));
+    if (muro) ganho = Math.min(40, Math.round(s.pontos / 4));
     gravar('queimadaPontos', pontos() + ganho);
-    const agoraP = R.patente(pontos()), passou = treino && venci && adv + 1 < T.ADVERSARIOS.length;
-    if (treino && venci && adv >= ler('queimadaTorneio', 0)) gravar('queimadaTorneio', adv + 1);
+    const agoraP = R.patente(pontos()), passou = treino && !muro && venci && adv + 1 < T.ADVERSARIOS.length;
+    if (treino && !muro && venci && adv >= ler('queimadaTorneio', 0)) gravar('queimadaTorneio', adv + 1);
     if (!treino) { const h = ler('queimadaHistorico', { v: 0, d: 0 }); h[s.vencedor === eu ? 'v' : 'd']++; gravar('queimadaHistorico', h); }
     $('numeros').innerHTML = [['Queimou', conta.queimou], ['Agarrou', conta.agarrou], ['Perfeitas', conta.perfeitas], ['Desviou', conta.desviou]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
     $('fimTexto').textContent = `${s.rounds[eu]} a ${s.rounds[1 - eu]} em rounds, mais ${ganho} pontos. ` + (agoraP > patenteAntes ? `Você subiu para ${nomePatente(agoraP)}!`
       : treino ? (venci && !passou ? 'Você zerou o torneio da rua!' : '') : `Vocês já jogaram ${n} ${n === 1 ? 'partida' : 'partidas'} nesta sala.`);
-    $('revanche').disabled = false; $('revanche').textContent = passou ? 'Enfrentar ' + T.ADVERSARIOS[adv + 1].nome : 'Revanche';
+    if (muro) {
+      const novo = s.pontos > recorde; if (novo) gravar('queimadaRecorde', s.pontos);
+      $('fimTitulo').textContent = novo ? 'Novo recorde!' : 'Fim do paredão';
+      $('fimTexto').textContent = `${s.pontos} no paredão. ${novo ? (recorde ? 'O anterior era ' + recorde + '.' : 'Agora tente passar.') : 'Seu recorde é ' + recorde + '.'} Mais ${ganho} pontos de patente.` + (agoraP > patenteAntes ? ` Você subiu para ${nomePatente(agoraP)}!` : '');
+    }
+    $('copiar').textContent = 'Copiar relatório da partida';
+    $('revanche').disabled = false; $('revanche').textContent = passou ? 'Enfrentar ' + T.ADVERSARIOS[adv + 1].nome : muro ? 'De novo' : 'Revanche';
     proximoAdv = passou ? adv + 1 : adv;
-    setTimeout(() => { if (estado === s) { pintarLance(); mostrar('fim'); if (!treino) V.testarPlaca(); if (venci) estourar(innerWidth / 2, innerHeight * .3, 60, B.CORES); } }, 1900);
+    setTimeout(() => { if (estado === s) { pintarLance(); mostrar('fim'); if (!boneco) V.testarPlaca(); if (venci) estourar(innerWidth / 2, innerHeight * .3, 60, B.CORES); } }, 1900);
     sons.apito();
   }
   pintar();
@@ -285,7 +312,7 @@ function pintarLance() {
   if (!l) return;
   v.src = URL.createObjectURL(l.blob); v.play().catch(() => {});
   $('legendaLance').textContent = 'Seu melhor lance: ' + l.legenda;
-  $('avisoLance').hidden = treino;
+  $('avisoLance').hidden = !!boneco;
 }
 
 function talvezRevanche() {
@@ -300,21 +327,23 @@ function talvezRevanche() {
 function pintar() {
   $('eu').textContent = meuNome(); $('ele').textContent = rival.nome;
   vidas($('vidasEu'), estado.vidas[eu]); vidas($('vidasEle'), estado.vidas[1 - eu]);
-  $('rounds').textContent = `${estado.rounds[eu]}×${estado.rounds[1 - eu]}`;
+  const muro = estado.modo === 'paredao';
+  if (muro) $('vidasEle').textContent = 'Recorde ' + Math.max(ler('queimadaRecorde', 0), estado.pontos);
+  $('rounds').textContent = muro ? estado.pontos : `${estado.rounds[eu]}×${estado.rounds[1 - eu]}`;
   const velocidade = 1 / R.ritmoDe(estado.ritmo);
   if (estado.fase === 'jogo') batida(true, velocidade);
   if (estado.ultimo.tipo === 'inicio') gravarLance();
   pintarMoral(); pintarItens(); $('nomeBola').textContent = estado.modo === 'sorteio' ? 'Bola surpresa' : B.BOLAS[escolhida].nome;
   $('mao').style.opacity = estado.modo === 'sorteio' ? .35 : 1;
-  $('ritmo').textContent = (estado.modo !== 'normal' ? R.MODOS[estado.modo]?.nome + ' · ' : 'Ritmo ') + (1 / R.ritmoDe(estado.ritmo)).toFixed(1).replace('.', ',') + '×';
+  $('ritmo').textContent = (muro ? `Vale ${R.multiplicador(estado.combo)}× · ` : estado.modo !== 'normal' ? R.nomeModo(estado.modo) + ' · ' : 'Ritmo ') + (1 / R.ritmoDe(estado.ritmo)).toFixed(1).replace('.', ',') + '×';
 }
 
 // ---------- mira ----------
 const emPixels = c => ({ x: c.x * video.videoWidth, y: c.y * video.videoHeight, w: c.w * video.videoWidth, h: c.h * video.videoHeight });
 // Quem está na frente da câmera: a pessoa detectada ou, no torneio, o adversário desenhado.
 function olhar() {
-  if (!treino) return { caixas: visao.caixas.map(emPixels), giro: visao.giro, t: visao.t };
-  const giro = V.giroEm(), t = agora(), c = T.caixa(T.ADVERSARIOS[adv], giro, V.temGiro(), video.videoWidth, video.videoHeight, t);
+  if (!boneco) return { caixas: visao.caixas.map(emPixels), giro: visao.giro, t: visao.t };
+  const giro = V.giroEm(), t = agora(), c = T.caixa(boneco, giro, V.temGiro(), video.videoWidth, video.videoHeight, t);
   return { caixas: c ? [c] : [], giro, t };
 }
 function alvoNaMira() {
@@ -361,7 +390,7 @@ const icone = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="cur
 function podeUsar(id) {
   if (estado?.fase !== 'jogo' || usadas.has(id) || dele || minha) return false;
   if (id === 'lenta') return estado.bola !== eu;
-  if (id === 'agua') return estado.bola === eu && estado.vidas[eu] < R.vidasDo(estado.modo);
+  if (id === 'agua') return (estado.bola === eu || estado.modo === 'paredao') && estado.vidas[eu] < R.vidasDo(estado.modo);
   return true;
 }
 function pintarItens() {
@@ -392,7 +421,7 @@ function jogar(finta, carregada = false, efeito = 0) {
   const voo = Math.round(R.tempoVoo(bola, { carregada: finta ? Math.random() < .5 : carregada, ritmo: estado.ritmo, turbo: estado.turbo === eu }) * (freado ? 1.5 : 1));
   if (!finta) freado = false;
   const vw = video.videoWidth, vh = video.videoHeight;
-  const b = minha = { ini: agora(), bola, voo, finta, seq, suprema, curva: lado, arte: B.imagem(bola.id, visual), dir: R.raio(V.giroEm(), vw / 2 + R.desvioCurva(lado, vw, vh), vh / 2, vw, vh) };
+  const b = minha = { ini: agora(), bola, voo, finta, seq, suprema, curva: lado, arte: B.imagem(bola.id, visual), dir: R.raio(V.giroEm(), vw / 2 + R.desvioCurva(lado, vw, vh), vh / 2, vw, vh), reta: R.raio(V.giroEm(), vw / 2, vh / 2, vw, vh) };
   canal.enviar({ t: 'bola', tipo: bola.id, visual, voo, finta, suprema, curva: lado, seq });
   pintarItens();
   sons[suprema ? 'suprema' : 'arremesso'](); vibrar(30);
@@ -409,6 +438,15 @@ function jogar(finta, carregada = false, efeito = 0) {
 async function julgar(b) {
   const chegada = b.ini + b.voo;
   await pausa(b.voo);
+  if (longe && minha === b) {
+    // Aqui só vale se a mira acompanhou o boneco. Se o outro se inclinou, o celular dele decide.
+    const vw = video.videoWidth, vh = video.videoHeight, giro = V.giroEm(), c = T.caixa(boneco, giro, V.temGiro(), vw, vh, agora(), true);
+    const errou = !!c && !R.dentro(R.projetar(giro, b.reta, vw, vh), c, b.bola.folga);
+    canal.enviar({ t: 'impacto', noAlvo: !errou, errou, suprema: b.suprema, seq: b.seq });
+    await pausa(4000);
+    if (minha === b) mudar('tempo');
+    return;
+  }
   let noAlvo = false, raspou = false, vista = 0;
   // Celular lento precisa de mais tempo para ver a imagem da chegada.
   const limite = chegada + Math.min(1800, Math.max(400, visao.ms * 3));
@@ -518,13 +556,14 @@ function aro(x, y, r, cor, grossura, opaca = 1) {
 
 function quadro() {
   requestAnimationFrame(quadro);
-  const t = agora(), dt = Math.min(50, t - antes); antes = t;
+  const t = agora(), antesDe = antes, dt = Math.min(50, t - antes); antes = t;
   // Se o celular não acompanha, desenha com menos nitidez para continuar liso.
   if (nitidez > 1 && !$('jogo').hidden) { lentos = Math.max(0, lentos + (dt > 24 ? 1 : -0.5)); if (lentos > 40) { nitidez = nitidez > 1.5 ? 1.5 : 1; lentos = 0; } }
   const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, nitidez);
   if (tela.width !== Math.round(W * d) || tela.height !== Math.round(H * d)) { tela.width = Math.round(W * d); tela.height = Math.round(H * d); }
   g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   if (!estado || $('jogo').hidden) return;
+  if (estado.fase === 'jogo') { quadros++; tempoJogado += t - antesDe; }
   if (tremor > 0) { tremor -= dt / 350; if (!calmo) g.translate((Math.random() - .5) * 26 * tremor, (Math.random() - .5) * 26 * tremor); }
 
   const vw = video.videoWidth || 1, vh = video.videoHeight || 1, k = Math.max(W / vw, H / vh), giro = V.giroEm();
@@ -532,17 +571,17 @@ function quadro() {
   const ataque = estado.fase === 'jogo' && estado.bola === eu;
   const alvo = ataque && alvoNaMira();
 
-  // adversário do torneio
-  if (treino) {
-    const a = T.ADVERSARIOS[adv], c = T.caixa(a, giro, V.temGiro(), vw, vh, t), p = c && naTela({ x: c.x + c.w / 2, y: c.y + c.h / 2 });
-    if (p) T.desenhar(g, a, p.x, p.y, c.h * k, t, { bola: estado.bola !== eu && !dele && estado.fase === 'jogo' ? B.imagem('minha', B.VISUAL_INICIAL) : null, fuiBem: t - bemEm < 1300 && bemEm > 0, inclina: V.temGiro() ? -R.inclinacao(giro) * Math.PI / 180 : 0 });
+  // adversário desenhado
+  if (boneco) {
+    const lado = T.tombado(t), a = boneco, c = T.caixa(a, giro, V.temGiro(), vw, vh, t), p = c && naTela({ x: c.x + c.w / 2, y: c.y + c.h / 2 });
+    if (p) T.desenhar(g, a, p.x, p.y, c.h * k, t, { bola: estado.bola !== eu && !dele && estado.fase === 'jogo' ? B.imagem('minha', longe ? rival.visual : B.VISUAL_INICIAL) : null, fuiBem: t - bemEm < 1300 && bemEm > 0, inclina: (lado - (V.temGiro() ? R.inclinacao(giro) : 0)) * Math.PI / 180 });
     if (!p || p.x < 20 || p.x > W - 20) { // seta para o lado mais perto
       const d = T.direcao(a, giro, V.temGiro(), vw, vh, t), l = giro[0] * d[0] + giro[3] * d[1] + giro[6] * d[2] < 0 ? -1 : 1, x = W / 2 + l * (W / 2 - 34);
       g.fillStyle = '#FFC233'; g.strokeStyle = '#33260a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + l * 22, H * .45); g.lineTo(x - l * 14, H * .45 - 30); g.lineTo(x - l * 14, H * .45 + 30); g.closePath(); g.stroke(); g.fill();
     }
   }
 
-  if (!treino) vestirAdversario(giro, naTela, vw, vh, k, t, dt);
+  if (!boneco) vestirAdversario(giro, naTela, vw, vh, k, t, dt);
 
   // mira: a bola escolhida já aparece no centro
   if (ataque && !minha) {
@@ -640,9 +679,9 @@ function quadro() {
   if (t > recadoAte) {
     if (estado.fase === 'fim') recado('', '', 0);
     else if (!treino && t - ultimoSinal > 5000) recado('Sem sinal', 'Esperando ' + rival.nome + ' voltar', 300);
-    else if (visao.erro) recado('Câmera travou', 'Feche e abra o jogo de novo', 300);
-    else if (ataque && !minha) recado(t < liberaEm ? 'A bola é sua' : alvo ? 'Na mira' : treino ? 'Mire nele' : 'Mire no corpo', t < liberaEm ? '' : estado.turbo === eu ? 'Turbinada!' : falta <= 3 ? falta + (falta === 1 ? ' segundo' : ' segundos') : visto.ataque < 3 ? 'Toque no botão. Segure para sair rápida' : visto.ataque < 7 ? 'Arraste o botão para o lado: sai com curva' : '', 0);
-    else if (!ataque && !dele) recado(t < castigo ? 'Só desvie!' : 'Defenda', visto.defesa < 3 ? 'Toque quando a bola encher o círculo' : visto.defesa < 6 ? (treino ? 'Ou incline o celular para desviar' : 'Ou dê um passo para o lado') : '', 0);
+    else if (visao.erro && !boneco) recado('Câmera travou', 'Feche e abra o jogo de novo', 300);
+    else if (ataque && !minha) recado(t < liberaEm ? 'A bola é sua' : alvo ? 'Na mira' : boneco ? 'Mire nele' : 'Mire no corpo', t < liberaEm ? '' : estado.turbo === eu ? 'Turbinada!' : falta <= 3 ? falta + (falta === 1 ? ' segundo' : ' segundos') : visto.ataque < 3 ? 'Toque no botão. Segure para sair rápida' : visto.ataque < 7 ? 'Arraste o botão para o lado: sai com curva' : '', 0);
+    else if (!ataque && !dele) recado(t < castigo ? 'Só desvie!' : boneco && V.temGiro() && !folego ? 'Agarre!' : 'Defenda', boneco && V.temGiro() && !folego ? 'Você está sem fôlego para desviar' : visto.defesa < 3 ? 'Toque quando a bola encher o círculo' : visto.defesa < 6 ? (boneco ? 'Ou incline o celular para desviar' : 'Ou dê um passo para o lado') : '', 0);
     else recado('', '', 0);
   }
   pintarItens();
@@ -654,7 +693,7 @@ function quadro() {
   if (mudou('finta', !pode || fintou)) $('fintar').disabled = !pode || fintou;
   if (mudou('carga', carga ? Math.min(1, (t - carga) / R.CARGA) : 0)) $('arremessar').style.setProperty('--carga', ultimos.carga);
   if (mudou('forte', cheia)) $('arremessar').classList.toggle('forte', cheia);
-  if (mudou('tecnico', (treino ? '' : `detecção ${visao.ms} ms (${visao.tipo}) · `) + (V.temGiro() ? 'giro ok' : 'sem giro'))) $('estado').textContent = ultimos.tecnico;
+  if (mudou('tecnico', boneco ? (V.temGiro() ? `Fôlego: ${folego} ${folego === 1 ? 'desvio' : 'desvios'}` : 'Sem giroscópio: só agarrando') : `detecção ${visao.ms} ms (${visao.tipo}) · ` + (V.temGiro() ? 'giro ok' : 'sem giro'))) $('estado').textContent = ultimos.tecnico;
   const [grande, pequeno] = recadoAtual.split('|');
   clipe.capturar(video, tela, { eu: $('eu').textContent, ele: rival?.nome || '', placar: $('rounds').textContent, recado: grande, pequeno }, t);
 }
@@ -668,9 +707,27 @@ setInterval(() => {
   if (queroRevanche && estado.fase === 'fim') canal.enviar({ t: 'revanche' });
 }, 1000);
 
+// À distância, mostra ao outro para que lado eu me inclinei.
+let avisado = 0;
+setInterval(() => {
+  if (!longe || !rival || !V.temGiro()) return;
+  const v = dele ? Math.round(R.inclinacao(V.giroEm()) - dele.tombo) : 0;
+  if (v !== avisado) { avisado = v; canal.enviar({ t: 'tombo', v }); }
+}, 130);
+
 // ---------- botões ----------
+$('criarLonge').onclick = () => preparar('criarLonge');
+$('paredao').onclick = () => { solo = 'paredao'; preparar('treino'); };
+$('copiar').onclick = async () => {
+  const texto = ['Queimada', `modo: ${longe ? 'à distância' : solo === 'paredao' && treino ? 'paredão' : treino ? 'torneio ' + (adv + 1) : 'mesmo lugar'}`,
+    `placar: ${$('rounds').textContent}`, `detecção: ${boneco ? 'não usa' : visao.ms + ' ms ' + visao.tipo}`, `giro: ${V.temGiro() ? 'ok' : 'não'}`,
+    `quadros por segundo: ${Math.round(quadros / Math.max(1, tempoJogado) * 1000)}`, `câmera: ${video.videoWidth}x${video.videoHeight}`,
+    `números: ${Object.values(conta).join('/')}`, `navegador: ${navigator.userAgent}`].join('\n');
+  try { await navigator.clipboard.writeText(texto); $('copiar').textContent = 'Copiado. É só colar na conversa'; }
+  catch { $('copiar').textContent = 'O navegador não deixou copiar'; }
+};
 $('criar').onclick = () => preparar('criar');
-$('treinar').onclick = () => { pintarTorneio(); mostrar('torneio'); $('torneio').scrollTop = 0; };
+$('treinar').onclick = () => { $('recorde').textContent = ler('queimadaRecorde', 0) ? `Seu recorde é ${ler('queimadaRecorde', 0)}.` : 'Quanto você aguenta?'; pintarTorneio(); mostrar('torneio'); $('torneio').scrollTop = 0; };
 $('fecharTorneio').onclick = () => mostrar('inicio');
 function pintarTorneio() {
   const venceu = ler('queimadaTorneio', 0);
@@ -680,7 +737,7 @@ function pintarTorneio() {
     b.disabled = i > venceu; if (b.disabled) c.style.filter = 'brightness(0)';
     T.desenhar(c.getContext('2d'), a, 66, 88, 150, 0, {});
     n.textContent = a.nome; s.append(n, b.disabled ? 'Vença o anterior para liberar.' : i < venceu ? a.frase + ' Vencido!' : a.frase);
-    b.append(c, s); b.onclick = () => { adv = i; preparar('treino'); };
+    b.append(c, s); b.onclick = () => { solo = 0; adv = i; preparar('treino'); };
     return b;
   }));
 }
@@ -696,20 +753,20 @@ $('som').onclick = () => { calado = !calado; gravar('queimadaMudo', calado); pin
 pintarSom();
 $('postarLance').onclick = () => clipe.postar(clipe.lance().blob, 'Olha esse lance na Queimada');
 $('postarPlacar').onclick = async () => clipe.postar(await clipe.cartao({
-  titulo: estado.vencedor === eu ? 'Vitória!' : 'Quero revanche', eu: meuNome(), ele: rival.nome, placar: $('rounds').textContent,
+  titulo: estado.modo === 'paredao' ? 'Duvido passar' : estado.vencedor === eu ? 'Vitória!' : 'Quero revanche', eu: meuNome(), ele: rival.nome, placar: $('rounds').textContent,
   numeros: [['Queimou', conta.queimou], ['Agarrou', conta.agarrou], ['Perfeitas', conta.perfeitas], ['Desviou', conta.desviou]],
-  patente: nomePatente(R.patente(pontos())), bola: B.imagem('minha', visual) }), 'Vem de Queimada');
-$('entrar').onclick = () => /^[a-z]{4}$/i.test($('codigo').value.trim()) ? preparar('entrar') : erro('O código da sala tem 4 letras.');
+  patente: nomePatente(R.patente(pontos())), bola: B.imagem('minha', visual) }), (estado.modo === 'paredao' ? `Fiz ${estado.pontos} no Paredão da Queimada. Duvido você passar: ` : 'Vem de Queimada: ') + location.origin + location.pathname);
+$('entrar').onclick = () => R.codigoValido($('codigo').value.trim()) ? preparar('entrar') : erro('O código da sala tem 4 ou 5 letras.');
 $('cancelar').onclick = $('sair').onclick = $('sairFim').onclick = sair;
 $('convidar').onclick = async () => {
   const url = `${location.origin}${location.pathname}?sala=${codigo}`;
   try {
-    if (navigator.share) await navigator.share({ title: 'Queimada', text: 'Te desafio na queimada. Entra aqui:', url });
+    if (navigator.share) await navigator.share({ title: 'Queimada', text: longe ? 'Te desafio na queimada, cada um na sua casa. Entra aqui:' : 'Te desafio na queimada. Entra aqui:', url });
     else { await navigator.clipboard.writeText(url); $('convidar').textContent = 'Link copiado'; }
   } catch {}
 };
 $('revanche').onclick = () => {
-  if (treino) { adv = proximoAdv; return comecarTreino(); }
+  if (treino) { if (solo !== 'paredao') adv = proximoAdv; return comecarTreino(); }
   queroRevanche = true;
   $('revanche').disabled = true; $('revanche').textContent = 'Esperando ' + rival.nome;
   canal.enviar({ t: 'revanche' });
@@ -747,8 +804,10 @@ let tema = ler('queimadaTema', 'quadra');
 function vestirTema() { if (!Object.hasOwn(B.TEMAS, tema)) tema = 'quadra'; document.documentElement.dataset.tema = tema; }
 vestirTema();
 function pintarVestiario() {
-  $('provador').replaceChildren(mini('minha', 256));
-  for (const campo of ['cor', 'cor2']) $(campo).replaceChildren(...B.CORES.map((c, i) => {
+  const eu2 = document.createElement('canvas'); eu2.width = 200; eu2.height = 256;
+  T.desenhar(eu2.getContext('2d'), T.bonecoDe({ nome: '', visual }), 100, 142, 200, 0, { bola: B.imagem('minha', visual) });
+  $('provador').replaceChildren(mini('minha', 256), eu2);
+  for (const [campo, lista] of [['cor', B.CORES], ['cor2', B.CORES], ['pele', B.PELES], ['cabelo', B.CABELOS]]) $(campo).replaceChildren(...lista.map((c, i) => {
     const b = document.createElement('button');
     b.style.background = c; b.dataset.v = c; b.setAttribute('aria-label', 'Cor ' + (i + 1)); b.setAttribute('aria-pressed', visual[campo] === c);
     return b;
@@ -773,7 +832,7 @@ function pintarVestiario() {
 function trocar(campo) {
   $(campo).onclick = e => { const b = e.target.closest('button'); if (!b) return; visual[campo] = b.dataset.v; gravar('queimadaVisual', visual); pintarVestiario(); };
 }
-['cor', 'cor2', 'estampa', 'rastro', 'fantasia'].forEach(trocar);
+['cor', 'cor2', 'estampa', 'rastro', 'fantasia', 'pele', 'cabelo'].forEach(trocar);
 $('tema').onclick = e => { const b = e.target.closest('button'); if (!b) return; tema = b.dataset.v; gravar('queimadaTema', tema); vestirTema(); pintarVestiario(); };
 $('ferramentas').onclick = e => {
   const id = e.target.closest('button')?.dataset.v;
@@ -802,9 +861,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { bat
 
 try { $('nome').value = localStorage.queimadaNome || ''; } catch {}
 const convite = new URLSearchParams(location.search).get('sala');
-if (/^[a-z]{4}$/i.test(convite || '')) {
+if (R.codigoValido(convite)) {
   $('codigo').value = convite.toUpperCase();
   $('chamada').textContent = 'Você foi desafiado. Toque em Entrar.';
-  $('criar').className = 'vazado'; $('entrar').className = 'cheio';
-  $('criar').before($('porCodigo'));
+  $('criar').className = $('criarLonge').className = 'vazado'; $('entrar').className = 'cheio';
+  $('salas').before($('porCodigo'));
 }

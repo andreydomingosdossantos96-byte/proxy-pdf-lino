@@ -44,7 +44,9 @@ export const FANTASIAS = { nenhuma: 'Nenhuma', bone: 'Boné', gato: 'Gato', palh
 // Pontos para liberar. O que não está aqui já começa liberado.
 export const PRECO = { caveira: 100, olho: 100, galaxia: 300, estrelas: 100, grana: 300, arcoiris: 700, oculos: 100, aureola: 300, tubarao: 700, coroa: 1500, noite: 100, ouro: 700 };
 export const TEMAS = { quadra: 'Quadra', praia: 'Praia', terrao: 'Terrão', noite: 'Neon', ouro: 'Ouro' };
-export const VISUAL_INICIAL = { cor: CORES[0], cor2: CORES[2], estampa: 'gomos', letras: '', rastro: 'sombra', fantasia: 'nenhuma' };
+export const PELES = ['#F6D0B0', '#E9B48A', '#C98D62', '#8A5533', '#5E3A24'];
+export const CABELOS = ['#17120F', '#7A4A24', '#D9A441', '#C4501F', '#D8D4CC'];
+export const VISUAL_INICIAL = { cor: CORES[0], cor2: CORES[2], estampa: 'gomos', letras: '', rastro: 'sombra', fantasia: 'nenhuma', pele: PELES[2], cabelo: CABELOS[0] };
 
 // Vem do outro celular, então só passa o que estiver nas listas.
 export function limparVisual(v) {
@@ -55,6 +57,8 @@ export function limparVisual(v) {
     estampa: Object.hasOwn(ESTAMPAS, v.estampa) ? v.estampa : 'gomos',
     rastro: Object.hasOwn(RASTROS, v.rastro) ? v.rastro : 'sombra',
     fantasia: Object.hasOwn(FANTASIAS, v.fantasia) ? v.fantasia : 'nenhuma',
+    pele: PELES.includes(v.pele) ? v.pele : VISUAL_INICIAL.pele,
+    cabelo: CABELOS.includes(v.cabelo) ? v.cabelo : VISUAL_INICIAL.cabelo,
     letras: String(v.letras ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 2),
   };
 }

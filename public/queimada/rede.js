@@ -45,6 +45,7 @@ export function abrirTreino(receber, R, B, adv, fugir) {
   const responder = m => receber({ ...m, de: 'robo' });
   const visual = { ...B.VISUAL_INICIAL, cor: '#7B4BD6', cor2: '#FFC233', estampa: 'estrela' };
   const arremessar = jaFintou => {
+    adv.nivel = estado.ritmo;
     const seq = estado.seq, finta = !jaFintou && sorte(adv.finta), suprema = jogadas > 3 && sorte(adv.suprema);
     const ids = estado.modo === 'sorteio' ? Object.keys(B.BOLAS) : adv.bolas, tipo = ids[Math.floor(Math.random() * ids.length)];
     const voo = Math.round(R.tempoVoo(B.BOLAS[tipo], { carregada: sorte(adv.forte), ritmo: estado.ritmo, turbo: estado.turbo === 1 }) * (freado ? 1.5 : 1));
@@ -62,7 +63,7 @@ export function abrirTreino(receber, R, B, adv, fugir) {
         timers.forEach(clearTimeout); timers = [];
         const u = estado.ultimo, marcou = u.tipo === 'queimou' && u.ataque === 1 || u.tipo === 'agarrou' && u.ataque === 0;
         if (marcou && sorte(.4)) depois(700, () => responder({ t: 'zoa', i: Math.floor(Math.random() * 6) }));
-        if (estado.fase === 'jogo' && estado.bola === 1) depois(R.esperaDe(u) + 400 + Math.random() * 1500, () => arremessar(false));
+        if (estado.fase === 'jogo' && estado.bola === 1) depois(adv.pressa && u.tipo !== 'inicio' ? 750 + Math.random() * 500 : R.esperaDe(u) + 400 + Math.random() * 1500, () => arremessar(false));
       }
       if (m.t === 'bola') {
         ultima = B.BOLAS[m.tipo];
