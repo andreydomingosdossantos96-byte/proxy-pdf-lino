@@ -1,27 +1,37 @@
 // Regras do jogo e matemática da mira. Sem tela e sem rede, para poder testar.
 export const VIDAS = 3;
 export const ROUNDS_PARA_VENCER = 2;
-export const JANELA_PEGA = 150;     // ms de tolerância, para mais e para menos
-export const VOO_LENTO = 1300;
-export const VOO_RAPIDO = 800;
-export const CARGA = 600;           // ms segurando o botão para sair rápida
-export const TEMPO_COM_A_BOLA = 12000;
-export const FIM_DA_FINTA = 0.88;   // fração do voo em que a finta se desfaz
-export const CASTIGO_FINTA = 2500;
-export const FOLGA_DO_CORPO = 0.12; // aumenta a caixa da pessoa em cada lado
+export const PERFEITA = 35;         // ms: agarrou em cima da hora, próxima bola sai turbinada
+export const VOO_LENTO = 950;
+export const VOO_RAPIDO = 640;
+export const VOO_MINIMO = 430;      // abaixo disso ninguém consegue reagir
+export const CARGA = 380;           // ms segurando o botão para sair rápida
+export const TEMPO_COM_A_BOLA = 7000;
+export const FIM_DA_FINTA = 0.9;    // fração do voo em que a finta se desfaz
+export const CASTIGO_FINTA = 3000;
+
+// Cada bola do round sai 6% mais rápida que a anterior, até 40%.
+export const ritmoDe = n => Math.max(0.6, 1 - 0.06 * n);
+export function tempoVoo(bola, { carregada, ritmo, turbo }) {
+  const ms = (carregada ? VOO_RAPIDO : VOO_LENTO) * bola.voo * ritmoDe(ritmo) * (turbo ? 0.8 : 1);
+  return Math.round(Math.max(VOO_MINIMO, ms));
+}
 
 // Jogador 0 é quem criou a sala; 1 é quem entrou.
 export function novaPartida(numero = 1, seq = 1) {
-  return { seq, partida: numero, fase: 'jogo', bola: numero % 2 ? 0 : 1,
+  return { seq, partida: numero, fase: 'jogo', bola: numero % 2 ? 0 : 1, ritmo: 0, turbo: null,
     vidas: [VIDAS, VIDAS], rounds: [0, 0], ultimo: { tipo: 'inicio' } };
 }
 
+// Pausa antes da próxima bola.
+export const esperaDe = u => u.tipo === 'inicio' ? 4500 : u.round != null ? 3000 : 900;
+
 // tipo: queimou | agarrou | desviou | tempo. Devolve um estado novo.
-export function aplicar(s, tipo) {
+export function aplicar(s, tipo, perfeita = false) {
   if (s.fase !== 'jogo') return s;
   const ataque = s.bola, defesa = 1 - ataque;
   const n = { ...s, seq: s.seq + 1, bola: defesa, vidas: [...s.vidas], rounds: [...s.rounds],
-    ultimo: { tipo, ataque } };
+    ritmo: s.ritmo + 1, turbo: tipo === 'agarrou' && perfeita ? defesa : null, ultimo: { tipo, ataque, perfeita } };
   const perdeu = tipo === 'queimou' ? defesa : tipo === 'agarrou' ? ataque : null;
   if (perdeu === null) return n;
   n.vidas[perdeu]--;
@@ -29,8 +39,9 @@ export function aplicar(s, tipo) {
   const venceu = 1 - perdeu;
   n.rounds[venceu]++;
   n.ultimo.round = venceu;
+  n.turbo = null;
   if (n.rounds[venceu] >= ROUNDS_PARA_VENCER) { n.fase = 'fim'; n.vencedor = venceu; }
-  else { n.vidas = [VIDAS, VIDAS]; n.bola = perdeu; }
+  else { n.vidas = [VIDAS, VIDAS]; n.bola = perdeu; n.ritmo = 0; }
   return n;
 }
 
@@ -38,9 +49,12 @@ export function aplicar(s, tipo) {
 export const deveAdotar = (meu, dele, eleCriouASala) =>
   !meu || dele.seq > meu.seq || (dele.seq === meu.seq && eleCriouASala);
 
-export function resolver({ toque, chegada, noAlvo }) {
-  if (toque != null && Math.abs(toque - chegada) <= JANELA_PEGA) return 'agarrou';
-  return noAlvo ? 'queimou' : 'desviou';
+// Situação de quem tenta agarrar. Cada chegada (as Gêmeas têm duas) pede um toque na hora.
+export function agarrar(toques, chegadas, janela, t) {
+  const erros = toques.map((x, i) => Math.abs(x - chegadas[i]));
+  if (erros.some(e => !(e <= janela))) return { fim: true, pegou: false };
+  if (toques.length === chegadas.length) return { fim: true, pegou: true, perfeita: erros.every(e => e <= PERFEITA) };
+  return { fim: t > chegadas[toques.length] + janela, pegou: false };
 }
 
 // ---- mira ----
@@ -76,7 +90,7 @@ export function projetar(m, d, w, h) {
   return { x: w / 2 + c[0] * k, y: h / 2 - c[1] * k };
 }
 
-export function dentro(p, caixa, folga = FOLGA_DO_CORPO) {
+export function dentro(p, caixa, folga = 0.12) {
   if (!p) return false;
   const fx = caixa.w * folga, fy = caixa.h * folga;
   return p.x >= caixa.x - fx && p.x <= caixa.x + caixa.w + fx &&

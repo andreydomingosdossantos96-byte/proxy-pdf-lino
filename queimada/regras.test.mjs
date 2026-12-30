@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../public/queimada/regras.js';
+import * as B from '../public/queimada/bolas.js';
 
 test('queimar tira vida da defesa e a bola troca de mão', () => {
   const s = R.aplicar(R.novaPartida(), 'queimou');
@@ -24,11 +25,45 @@ test('o round renova as vidas, a bola vai para quem perdeu e dois rounds encerra
   assert.deepEqual([s.fase, s.vencedor, s.rounds], ['fim', 0, [2, 0]]);
   assert.equal(R.aplicar(s, 'queimou'), s);
 });
-test('a janela de agarrar vale nos dois sentidos e ganha do acerto', () => {
-  const r = (toque, noAlvo = true) => R.resolver({ toque, chegada: 1000, noAlvo });
-  assert.equal(r(850), 'agarrou'); assert.equal(r(1150), 'agarrou');
-  assert.equal(r(849), 'queimou'); assert.equal(r(1151), 'queimou');
-  assert.equal(r(null, false), 'desviou'); assert.equal(r(1000, false), 'agarrou');
+test('agarrar: na hora vale, cedo ou tarde não, e em cima é perfeita', () => {
+  const r = (toques, t = 1000) => R.agarrar(toques, [1000], 90, t);
+  assert.equal(r([910]).pegou, true); assert.equal(r([1090]).pegou, true);
+  assert.deepEqual(r([909]), { fim: true, pegou: false }); assert.equal(r([1091]).pegou, false);
+  assert.equal(r([1035]).perfeita, true); assert.equal(r([1036]).perfeita, false);
+  assert.equal(r([], 1090).fim, false); assert.equal(r([], 1091).fim, true);
+});
+test('gêmeas pedem os dois toques', () => {
+  const r = (toques, t) => R.agarrar(toques, [1000, 1300], 90, t);
+  assert.deepEqual(r([1000], 1100), { fim: false, pegou: false });
+  assert.equal(r([1000, 1310], 1310).pegou, true);
+  assert.equal(r([1000, 1100], 1100).pegou, false);
+  assert.equal(r([1000], 1391).fim, true);
+});
+test('agarrar perfeita deixa a próxima bola turbinada, só para quem agarrou', () => {
+  let s = R.aplicar(R.novaPartida(), 'agarrou', true);
+  assert.deepEqual([s.turbo, s.bola], [1, 1]);
+  assert.equal(R.aplicar(s, 'desviou').turbo, null);
+});
+test('o round acelera, respeita o piso e volta ao começo no round seguinte', () => {
+  const v = (id, ritmo, turbo) => R.tempoVoo(B.BOLAS[id], { carregada: true, ritmo, turbo });
+  assert.ok(v('minha', 3) < v('minha', 0));
+  for (const id in B.BOLAS) assert.ok(v(id, 50, true) >= R.VOO_MINIMO);
+  let s = R.novaPartida();
+  while (!s.rounds.some(Boolean)) s = R.aplicar(s, 'queimou');
+  assert.equal(s.ritmo, 0);
+});
+test('toda bola chega inteira, visível e no centro do círculo', () => {
+  for (const id in B.BOLAS) {
+    const p = B.trajeto(id, 1);
+    assert.ok(Math.abs(p.escala - 1) < 1e-9 && Math.abs(p.dx) < 1e-9 && p.alfa === 1, id);
+    for (let f = 0; f <= 1; f += .01) assert.ok(B.trajeto(id, f).escala <= 1 + 1e-9, id);
+  }
+});
+test('visual e mão recebidos de fora são limpos', () => {
+  assert.deepEqual(B.limparVisual({ cor: 'url(x)', estampa: 'constructor', letras: '<b>9' }), { ...B.VISUAL_INICIAL, letras: 'B9' });
+  assert.deepEqual(B.limparVisual(null), B.VISUAL_INICIAL);
+  assert.equal(B.limparMao(['raio', 'raio', 'x', 'ima', 'chumbo', 'ioio']).length, 3);
+  assert.equal(B.limparMao('nada').length, 3);
 });
 test('estado antigo não sobrescreve o novo', () => {
   assert.equal(R.deveAdotar({ seq: 3 }, { seq: 2 }, true), false);

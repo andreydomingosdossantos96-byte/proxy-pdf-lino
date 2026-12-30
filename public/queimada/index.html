@@ -32,8 +32,8 @@ button:disabled{opacity:.55}
 /* a quadra vista de cima, com a bola parada na linha do meio */
 .quadra{position:relative;height:170px;flex:none;border:4px solid var(--linha);margin-bottom:10px}
 .quadra::before{content:"";position:absolute;inset:0 auto 0 calc(50% - 2px);width:4px;background:var(--linha)}
-.quadra::after{content:"";position:absolute;width:84px;height:84px;left:calc(50% - 42px);top:calc(50% - 42px);border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#ff7a55,var(--bola) 55%,#a82b15);box-shadow:0 8px 0 rgba(0,0,0,.25)}
+#capa{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-around}
+#capa canvas{width:70px}#capa canvas:nth-child(2){width:100px}
 h1{font:400 clamp(40px,12.5vw,54px)/1 Bungee,Rubik,sans-serif}
 h2{font:400 32px/1.1 Bungee,Rubik,sans-serif}
 label{display:grid;gap:6px;font-weight:800}
@@ -59,12 +59,36 @@ ol{padding-left:22px;display:grid;gap:6px}
 #recado small{display:block;font:800 18px/1.3 Rubik,sans-serif;margin-top:6px}
 .base{position:absolute;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px}
 #botoes{display:grid;grid-template-columns:1fr 2fr;gap:10px}
-#botoes button{min-height:92px;position:relative;overflow:hidden}
+#botoes button{min-height:80px;position:relative;overflow:hidden}
 #arremessar span{position:relative}
 #arremessar::before{content:"";position:absolute;inset:0;background:var(--sol);transform:scaleX(var(--carga,0));transform-origin:left}
 #arremessar.forte{color:#33260a}
 #estado{justify-self:center;background:var(--fundo);border-radius:10px;padding:3px 10px;font-size:13px;font-variant-numeric:tabular-nums}
 #sair{position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 74px);min-height:44px;padding:6px 14px;font-size:15px;background:var(--fundo)}
+#botoes button{touch-action:none}
+.centro{text-align:center}.centro small{font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
+#mao{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#mao button{position:relative;min-height:64px;padding:4px;background:var(--quadra);border:3px solid transparent;display:grid;place-items:center}
+#mao button[aria-pressed=true]{border-color:var(--sol)}
+#mao canvas{width:48px;display:block}
+#mao button:disabled canvas{opacity:.35}
+#mao span{position:absolute;inset:0;display:grid;place-items:center;font:400 26px/1 Bungee,sans-serif;color:#fff}
+#nomeBola{justify-self:center;font-weight:800;text-shadow:0 1px 4px #000}
+.par button{flex:1 1 0;padding:12px 8px}
+#provador canvas{width:150px;display:block;margin:auto}
+.rotulo{font-weight:800;margin-bottom:-6px}
+.cores{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.cores button{min-height:48px;padding:0;border:3px solid var(--fundo)}
+.fichas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fichas button{background:var(--fundo);border:3px solid var(--fundo);font-size:16px;padding:8px;min-height:50px}
+.cores button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--sol)}
+.fichas button[aria-pressed=true],#especiais button[aria-pressed=true]{border-color:var(--sol)}
+#especiais{display:grid;gap:8px}
+#especiais button{display:flex;gap:14px;align-items:center;text-align:left;background:var(--fundo);border:3px solid var(--fundo);font-weight:500;font-size:16px;line-height:1.3;padding:10px 14px}
+#especiais canvas{width:56px;flex:none}#especiais b{display:block;font-size:18px;font-weight:800}
+.grudado{position:sticky;bottom:0;flex:none;box-shadow:0 14px 0 14px var(--quadra)}
+#numeros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:14px}
+#numeros b{display:block;font:400 34px/1.1 Bungee,sans-serif;color:var(--sol)}
 #deitado{display:none;position:fixed;inset:0;z-index:9;background:var(--quadra);place-content:center;text-align:center}
 @media (orientation:landscape) and (max-height:480px){#deitado{display:grid}}
 </style>
@@ -74,16 +98,30 @@ ol{padding-left:22px;display:grid;gap:6px}
 <canvas id="desenho"></canvas>
 
 <main id="inicio" class="tela"><div class="miolo">
-  <div class="quadra" aria-hidden="true"></div>
+  <div class="quadra" aria-hidden="true"><div id="capa"></div></div>
   <h1>Queimada</h1>
   <p id="chamada">Dois celulares, dois jogadores no mesmo lugar. Arremesse, desvie e agarre.</p>
+  <p id="historico"></p>
   <p id="erro" class="aviso" role="alert" hidden></p>
   <label>Seu nome <input id="nome" maxlength="12" autocomplete="nickname"></label>
   <button id="criar" class="cheio">Criar sala</button>
   <div class="linha" id="porCodigo"><input id="codigo" maxlength="4" placeholder="Código" aria-label="Código da sala" autocapitalize="characters" autocomplete="off"><button id="entrar" class="claro">Entrar</button></div>
-  <button id="treinar" class="vazado">Treinar sozinho</button>
+  <div class="linha par"><button id="abrirBolas" class="vazado">Minhas bolas</button><button id="treinar" class="vazado">Treinar</button></div>
   <p>Jogue em lugar aberto, sem escada nem móvel por perto. Aponte só para quem está jogando. A imagem da câmera não sai do seu celular.</p>
 </div></main>
+
+<section id="vestiario" class="tela" hidden><div class="miolo">
+  <h2>Sua bola</h2>
+  <div id="provador"></div>
+  <p class="rotulo">Cor principal</p><div id="cor" class="cores"></div>
+  <p class="rotulo">Cor do desenho</p><div id="cor2" class="cores"></div>
+  <p class="rotulo">Desenho</p><div id="estampa" class="fichas"></div>
+  <label>Letras ou número <input id="letras" maxlength="2" autocomplete="off" placeholder="Até 2"></label>
+  <h2>Bolas especiais</h2>
+  <p>Leve 3 para o jogo. Depois de usar uma, ela volta 2 arremessos depois. <span id="quantas"></span></p>
+  <div id="especiais"></div>
+  <button id="fecharBolas" class="cheio grudado">Pronto</button>
+</div></section>
 
 <section id="espera" class="tela" hidden><div class="miolo">
   <h2 id="esperaTitulo">Preparando a câmera</h2>
@@ -93,9 +131,11 @@ ol{padding-left:22px;display:grid;gap:6px}
   <h2>Como joga</h2>
   <ol>
     <li>Fiquem a uns 4 passos um do outro, com o corpo inteiro na tela.</li>
-    <li><b>Com a bola:</b> mire no adversário. Um toque no botão sai lenta, segurar sai rápida.</li>
-    <li><b>Sem a bola:</b> dê um passo para o lado para desviar, ou toque na tela quando a bola encher o círculo para agarrar.</li>
-    <li>Agarrou, quem arremessou perde a vida. Cuidado com a finta: se você tocar nela, fica sem agarrar por um tempo.</li>
+    <li><b>Com a bola:</b> escolha qual jogar e mire no corpo. Um toque sai normal, segurar sai rápida. Você tem 7 segundos.</li>
+    <li><b>Sem a bola:</b> dê um passo para o lado, ou toque quando a bola encher o círculo para agarrar.</li>
+    <li>Agarrou, quem arremessou perde a vida. Agarrou em cima da hora, sua próxima bola sai turbinada.</li>
+    <li>Tocou numa finta? Fica 3 segundos sem agarrar.</li>
+    <li>Cada bola do round sai mais rápida que a anterior.</li>
   </ol>
   <button id="cancelar" class="vazado empurra">Cancelar</button>
 </div></section>
@@ -103,19 +143,22 @@ ol{padding-left:22px;display:grid;gap:6px}
 <section id="jogo" hidden>
   <div class="placar">
     <div class="lado"><strong id="eu"></strong><div class="vidas" id="vidasEu"></div></div>
-    <div id="rounds">0×0</div>
+    <div class="centro"><div id="rounds">0×0</div><small id="ritmo"></small></div>
     <div class="lado"><strong id="ele"></strong><div class="vidas" id="vidasEle"></div></div>
   </div>
   <button id="sair">Sair</button>
   <div id="recado" role="status"></div>
   <div class="base">
     <div id="estado"></div>
+    <div id="nomeBola"></div>
+    <div id="mao"></div>
     <div id="botoes"><button id="fintar" class="claro">Finta</button><button id="arremessar" class="cheio"><span>Arremessar</span></button></div>
   </div>
 </section>
 
 <section id="fim" class="tela fim" hidden><div class="miolo">
   <h1 id="fimTitulo" class="empurra"></h1>
+  <div id="numeros"></div>
   <p id="fimTexto"></p>
   <button id="revanche" class="cheio">Revanche</button>
   <button id="sairFim" class="vazado">Sair</button>

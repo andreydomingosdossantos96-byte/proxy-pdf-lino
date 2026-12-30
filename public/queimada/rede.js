@@ -37,16 +37,19 @@ export async function abrirCanal(codigo, receber) {
   };
 }
 
-// Adversário do treino: agarra às vezes, arremessa e finta. Fala as mesmas mensagens.
-export function abrirTreino(receber, regras) {
+// Adversário do treino. Fica melhor a cada partida e fala as mesmas mensagens de um jogador.
+export function abrirTreino(receber, R, B) {
   let estado, timers = [];
   const depois = (ms, f) => timers.push(setTimeout(f, ms));
   const responder = m => receber({ ...m, de: 'robo' });
-  const arremessar = (jaFintou) => {
-    const seq = estado.seq, finta = !jaFintou && Math.random() < 0.35;
-    const voo = Math.random() < 0.5 ? regras.VOO_RAPIDO : regras.VOO_LENTO;
-    responder({ t: 'bola', id: 'r' + Math.random(), voo, finta, seq });
-    if (finta) depois(voo + 500, () => estado.seq === seq && arremessar(true));
+  const nivel = () => Math.min(5, estado.partida - 1);
+  const visual = { ...B.VISUAL_INICIAL, cor: '#7B4BD6', cor2: '#FFC233', estampa: 'estrela' };
+  const arremessar = jaFintou => {
+    const seq = estado.seq, finta = !jaFintou && Math.random() < 0.3;
+    const ids = Object.keys(B.BOLAS), tipo = ids[Math.floor(Math.random() * ids.length)];
+    const voo = R.tempoVoo(B.BOLAS[tipo], { carregada: Math.random() < 0.4 + nivel() * 0.1, ritmo: estado.ritmo, turbo: estado.turbo === 1 });
+    responder({ t: 'bola', tipo, visual, voo, finta, seq });
+    if (finta) depois(voo + 250, () => arremessar(true));
     else depois(voo, () => responder({ t: 'impacto', noAlvo: true, seq }));
   };
   return {
@@ -55,13 +58,13 @@ export function abrirTreino(receber, regras) {
         if (estado?.seq === m.s.seq) return;
         estado = m.s;
         timers.forEach(clearTimeout); timers = [];
-        if (estado.fase === 'jogo' && estado.bola === 1) depois(4200 + Math.random() * 2500, () => arremessar(false));
+        if (estado.fase === 'jogo' && estado.bola === 1) depois(R.esperaDe(estado.ultimo) + 300 + Math.random() * 1500, () => arremessar(false));
       }
       if (m.t === 'impacto') {
         const base = estado;
-        depois(200, () => {
-          const tipo = Math.random() < 0.25 ? 'agarrou' : m.noAlvo ? 'queimou' : 'desviou';
-          responder({ t: 'estado', s: regras.aplicar(base, tipo) });
+        depois(120, () => {
+          const pegou = Math.random() < 0.25 + nivel() * 0.08;
+          responder({ t: 'estado', s: R.aplicar(base, pegou ? 'agarrou' : m.noAlvo ? 'queimou' : 'desviou', pegou && Math.random() < 0.3) });
         });
       }
       if (m.t === 'revanche') depois(300, () => responder({ t: 'revanche' }));
