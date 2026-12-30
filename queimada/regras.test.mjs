@@ -134,3 +134,44 @@ test('patente sobe com os pontos', () => {
 test('nenhuma bola gera posição inválida, nem depois de chegar', () => {
   for (const id in B.BOLAS) for (let f = 0; f <= 1.3; f += .01) assert.ok(Object.values(B.trajeto(id, f)).every(Number.isFinite), `${id} em ${f}`);
 });
+test('bumerangue só volta quando o outro desvia', () => {
+  assert.equal(R.aplicar(R.novaPartida(), 'desviou', { volta: true }).bola, 0);
+  assert.equal(R.aplicar(R.novaPartida(), 'queimou', { volta: true }).bola, 1);
+  assert.equal(R.aplicar(R.novaPartida(), 'agarrou', { volta: true }).bola, 1);
+});
+test('escudo não tira vida e passa a bola', () => {
+  const s = R.aplicar(R.novaPartida(), 'bloqueou');
+  assert.deepEqual([s.vidas, s.bola], [[3, 3], 1]);
+});
+test('água cura só quem está com a bola, até o máximo da regra do round', () => {
+  const s = { ...R.novaPartida(), vidas: [1, 1] };
+  assert.deepEqual([R.curar(s, 0).vidas, R.curar(s, 0).bola, R.curar(s, 0).seq], [[2, 1], 0, 2]);
+  assert.equal(R.curar(s, 1), s);
+  assert.equal(R.curar(R.novaPartida(), 0).seq, 1);
+  assert.equal(R.curar({ ...s, modo: 'subita' }, 0).seq, 1);
+});
+test('curva erra quem fica parado e pega quem foge para o lado dela', () => {
+  const m = R.matriz(0, 90, 0), w = 720, h = 1280, corpo = x => ({ x: x - 60, y: 300, w: 120, h: 700 });
+  const p = R.projetar(m, R.raio(m, w / 2 + R.desvioCurva(1, w, h), h / 2, w, h), w, h);
+  assert.ok(!R.dentro(p, corpo(360))); assert.ok(R.dentro(p, corpo(500))); assert.ok(!R.dentro(p, corpo(220)));
+  // tombo negativo = para a direita
+  assert.equal(R.desviouInclinando(0, 1, 16).noAlvo, false);
+  assert.equal(R.desviouInclinando(-25, 1, 16).noAlvo, true);
+  assert.equal(R.desviouInclinando(25, 1, 16).noAlvo, false);
+  assert.deepEqual(R.desviouInclinando(18, 0, 16), { noAlvo: false, raspou: true });
+});
+test('toda skin com preço existe e a mochila recebida é limpa', () => {
+  const todas = { ...B.ESTAMPAS, ...B.RASTROS, ...B.FANTASIAS, ...B.TEMAS };
+  for (const id in B.PRECO) assert.ok(id in todas, id);
+  assert.deepEqual(R.limparMochila(['x', 'luva', 'luva']), ['escudo', 'fumaca']);
+  assert.deepEqual(R.limparMochila(['luva', 'olho', 'agua']), ['luva', 'olho']);
+});
+test('detecção aproxima de longe, abre de perto e alterna sem ninguém', () => {
+  const r = R.recorte(false, 720, 1280), c = (y, h) => [{ x: .4, y, w: .2, h }];
+  assert.deepEqual(r, { x: 0, y: 280, w: 720, h: 720 });
+  const p = R.paraInteira({ x: 0, y: 0, w: 1, h: 1 }, r, 720, 1280);
+  assert.deepEqual([p.x, p.y, p.w, p.h], [0, 280 / 1280, 1, 720 / 1280]);
+  assert.equal(R.proximoPerto(false, []), true); assert.equal(R.proximoPerto(true, []), false);
+  assert.equal(R.proximoPerto(false, c(.2, .5)), false); assert.equal(R.proximoPerto(false, c(0, 1)), true);
+  assert.equal(R.proximoPerto(true, c(.2, .8)), true); assert.equal(R.proximoPerto(true, c(.4, .2)), false);
+});

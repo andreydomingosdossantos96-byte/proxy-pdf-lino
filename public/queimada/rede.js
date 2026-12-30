@@ -39,7 +39,7 @@ export async function abrirCanal(codigo, receber) {
 
 // Adversário do torneio. Fala as mesmas mensagens de um jogador de verdade.
 export function abrirTreino(receber, R, B, adv, fugir) {
-  let estado, timers = [], tonto = false, jogadas = 0;
+  let estado, timers = [], tonto = false, jogadas = 0, freado = false, fumaca = false, ultima;
   const depois = (ms, f) => timers.push(setTimeout(f, ms));
   const sorte = p => Math.random() < p;
   const responder = m => receber({ ...m, de: 'robo' });
@@ -47,10 +47,12 @@ export function abrirTreino(receber, R, B, adv, fugir) {
   const arremessar = jaFintou => {
     const seq = estado.seq, finta = !jaFintou && sorte(adv.finta), suprema = jogadas > 3 && sorte(adv.suprema);
     const ids = estado.modo === 'sorteio' ? Object.keys(B.BOLAS) : adv.bolas, tipo = ids[Math.floor(Math.random() * ids.length)];
-    const voo = R.tempoVoo(B.BOLAS[tipo], { carregada: sorte(adv.forte), ritmo: estado.ritmo, turbo: estado.turbo === 1 });
-    responder({ t: 'bola', tipo, visual, voo, finta, suprema, seq });
+    const voo = Math.round(R.tempoVoo(B.BOLAS[tipo], { carregada: sorte(adv.forte), ritmo: estado.ritmo, turbo: estado.turbo === 1 }) * (freado ? 1.5 : 1));
+    const curva = !finta && tipo !== 'ima' && sorte(adv.curva || 0) ? (sorte(.5) ? 1 : -1) : 0, torto = fumaca && sorte(.6);
+    responder({ t: 'bola', tipo, visual, voo, finta, suprema, curva, seq });
+    if (!finta) freado = fumaca = false;
     if (finta) depois(voo + 250, () => arremessar(true));
-    else depois(voo, () => responder({ t: 'impacto', noAlvo: true, seq }));
+    else depois(voo, () => responder({ t: 'impacto', noAlvo: !torto, errou: torto, seq }));
   };
   return {
     enviar(m) {
@@ -63,14 +65,16 @@ export function abrirTreino(receber, R, B, adv, fugir) {
         if (estado.fase === 'jogo' && estado.bola === 1) depois(R.esperaDe(u) + 400 + Math.random() * 1500, () => arremessar(false));
       }
       if (m.t === 'bola') {
+        ultima = B.BOLAS[m.tipo];
         // quem cai na finta fica sem reação na bola seguinte
         if (m.finta) { if (sorte(.55)) { tonto = true; fugir(m.voo * .5); } }
         else if (!tonto && sorte(adv.desvia)) fugir(Math.max(0, m.voo - 330));
       }
+      if (m.t === 'item') { if (m.id === 'lenta') freado = true; if (m.id === 'fumaca') { fumaca = tonto = true; } }
       if (m.t === 'impacto') {
-        const base = estado, pegou = !tonto && sorte(adv.pega * (m.suprema ? .5 : 1));
+        const base = estado, tocou = !tonto && sorte(adv.pega * (m.suprema ? .5 : 1)), pegou = tocou && !ultima?.espinho && sorte(ultima?.disfarce ? .6 : 1);
         depois(90, () => responder({ t: 'estado', s: R.aplicar(base, pegou ? 'agarrou' : m.noAlvo ? 'queimou' : 'desviou',
-          { perfeita: pegou && sorte(.3), raspou: !pegou && !m.noAlvo && m.raspou, suprema: m.suprema }) }));
+          { perfeita: pegou && sorte(.3), raspou: !pegou && !m.noAlvo && m.raspou, suprema: m.suprema, volta: ultima?.volta }) }));
       }
     },
     fechar() { timers.forEach(clearTimeout); },

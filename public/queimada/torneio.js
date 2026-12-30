@@ -1,4 +1,5 @@
 // Torneio da rua: adversários desenhados dentro da câmera, presos ao mundo pelo giroscópio.
+import { vestir } from './bolas.js';
 import { raio, foco, projetar } from './regras.js';
 
 // pega, desvia, forte, finta e suprema são chances (0 a 1); anda é a velocidade.
@@ -13,6 +14,12 @@ export const ADVERSARIOS = [
     pele: '#F0C39C', camisa: '#1FA7A0', calca: '#3E474E', cabelo: '#C4501F', topo: 'bone' },
   { nome: 'O Brabo', frase: 'Ninguém da rua ganhou dele.', pega: .45, desvia: .42, forte: .8, finta: .4, suprema: .18, anda: 1.3, bolas: ['foguete', 'fantasma', 'ioio', 'raio', 'chumbo', 'gemeas', 'ima'],
     pele: '#5E3A24', camisa: '#1C1F24', calca: '#E4472B', cabelo: '#0E0B09', topo: 'oculos' },
+  { nome: 'Vó Neide', frase: 'Joga cacto e ainda manda você se agasalhar.', pega: .4, desvia: .4, forte: .6, finta: .5, suprema: .2, curva: .45, anda: 1, bolas: ['cacto', 'camaleao', 'bumerangue', 'ioio'],
+    pele: '#D9A27A', camisa: '#7B4BD6', calca: '#EE5C9A', cabelo: '#F4F1EA', topo: 'coque' },
+  { nome: 'Robô 3000', frase: 'Reflexo de máquina. Use finta nele.', pega: .62, desvia: .4, forte: .9, finta: .3, suprema: .22, curva: .4, anda: 1.7, bolas: ['chumbo', 'foguete', 'raio', 'gemeas', 'camaleao'],
+    pele: '#C7D0D6', camisa: '#66717A', calca: '#3E474E', cabelo: '#66717A', topo: 'antena' },
+  { nome: 'O Lendário', frase: 'Dizem que nunca perdeu uma vida.', pega: .6, desvia: .5, forte: .95, finta: .5, suprema: .35, curva: .55, anda: 1.5, bolas: ['foguete', 'fantasma', 'ioio', 'raio', 'chumbo', 'gemeas', 'ima', 'bumerangue', 'cacto', 'camaleao'],
+    pele: '#B87A50', camisa: '#FFC233', calca: '#F4EBD3', cabelo: '#1C1F24', topo: 'coroa' },
 ];
 
 const G = Math.PI / 180;
@@ -71,6 +78,8 @@ export function desenhar(g, adv, x, y, h, t, { bola, fuiBem, inclina = 0 } = {})
   if (adv.topo === 'bone') { g.fillStyle = '#2F6FE0'; g.fillRect(-14, cy - 14, 28, 9); }
   g.restore();
   if (adv.topo === 'bone') traço([[-3, cy - 5], [16, cy - 5]], 2.4, '#2F6FE0');
+  if (adv.topo === 'coroa') vestir(g, 'coroa', 0, cy - 11, 20);
+  if (adv.topo === 'antena') { traço([[0, cy - 13], [0, cy - 21]], 1.6, '#C7D0D6'); circulo(0, cy - 23, 3, '#E4472B'); }
   g.fillStyle = '#15100E';
   if (adv.topo === 'oculos') { g.fillRect(-11, cy - 4, 22, 2); for (const l of [-1, 1]) { g.beginPath(); g.ellipse(l * 5.5, cy - 1, 4.6, 3.6, 0, 0, 7); g.fill(); } }
   else for (const l of [-1, 1]) { g.beginPath(); g.arc(l * 4.6, cy, 1.7, 0, 7); g.fill(); }

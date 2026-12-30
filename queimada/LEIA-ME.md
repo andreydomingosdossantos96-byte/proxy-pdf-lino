@@ -22,3 +22,15 @@ Testes: `node --test queimada/regras.test.mjs`
 - No torneio, desviar é inclinar o celular; sem giroscópio só dá para agarrar.
 - Pontos, patente e progresso ficam só no navegador de cada celular.
 - Entre dois celulares, só o de quem criou a sala toca narrador e batida, para não dar eco.
+
+## Ferramentas, curva e skins
+
+- Ferramentas (`FERRAMENTAS` em `regras.js`): duas por partida, cada uma vale uma vez por round. Escudo, Luva e Olho vivo agem só no próprio celular; Câmera lenta e Fumaça são avisadas ao outro; Água gelada muda o placar e só vale com a bola na mão.
+- Curva: arrastar o botão desloca o ponto de chegada 9 graus para o lado. Erra quem fica parado e pega quem foge para lá.
+- Skins ficam em `bolas.js`; `PRECO` diz quantos pontos liberam cada uma. Nada é vendido e nada muda a força da bola.
+- A fantasia é desenhada na cabeça da pessoa detectada, na câmera do adversário.
+
+## Detecção
+
+- `recorte` alterna entre o quadrado do meio (pessoa longe) e a imagem inteira (pessoa perto).
+- A placa de vídeo só é medida na tela de fim de jogo de celular lento e vale na próxima abertura (`queimadaDetector` no navegador). Medir durante a partida deixava a mira cega por segundos.

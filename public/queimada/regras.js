@@ -33,6 +33,7 @@ export function ganhoMoral(u, eu, modo) {
   const ataque = u.ataque === eu;
   const g = u.tipo === 'agarrou' ? (ataque ? 10 : u.perfeita ? 50 : 35)
     : u.tipo === 'queimou' ? (ataque ? 25 : 15)
+    : u.tipo === 'bloqueou' && !ataque ? 10
     : u.tipo === 'desviou' && !ataque ? (u.raspou ? 30 : 20) : 0;
   return modo === 'dobro' ? g * 2 : g;
 }
@@ -51,13 +52,14 @@ export function novaPartida(numero = 1, seq = 1) {
 // Pausa antes da próxima bola.
 export const esperaDe = u => u.tipo === 'inicio' ? 4500 : u.round != null ? 3400 : 900;
 
-// tipo: queimou | agarrou | desviou | tempo. Devolve um estado novo.
+// tipo: queimou | agarrou | desviou | bloqueou | tempo. Devolve um estado novo.
+// volta: a Bumerangue errou e retorna para quem jogou.
 // extra: perfeita, raspou (desviou por pouco) e suprema (vale 2 vidas para quem errar).
-export function aplicar(s, tipo, { perfeita = false, raspou = false, suprema = false } = {}, sorte = Math.random()) {
+export function aplicar(s, tipo, { perfeita = false, raspou = false, suprema = false, volta = false } = {}, sorte = Math.random()) {
   if (s.fase !== 'jogo') return s;
   const ataque = s.bola, defesa = 1 - ataque;
-  const n = { ...s, seq: s.seq + 1, bola: defesa, vidas: [...s.vidas], rounds: [...s.rounds],
-    ritmo: s.ritmo + 1, turbo: tipo === 'agarrou' && perfeita ? defesa : null, ultimo: { tipo, ataque, perfeita, raspou, suprema } };
+  const n = { ...s, seq: s.seq + 1, bola: volta && tipo === 'desviou' ? ataque : defesa, vidas: [...s.vidas], rounds: [...s.rounds],
+    ritmo: s.ritmo + 1, turbo: tipo === 'agarrou' && perfeita ? defesa : null, ultimo: { tipo, ataque, perfeita, raspou, suprema, volta: volta && tipo === 'desviou' } };
   const perdeu = tipo === 'queimou' ? defesa : tipo === 'agarrou' ? ataque : null;
   if (perdeu === null) return n;
   n.vidas[perdeu] = Math.max(0, n.vidas[perdeu] - (suprema ? 2 : 1));
@@ -74,6 +76,38 @@ export function aplicar(s, tipo, { perfeita = false, raspou = false, suprema = f
     n.ritmo = n.modo === 'correria' ? 4 : 0;
   }
   return n;
+}
+
+// Água gelada: só quem está com a bola usa, então não briga com a jogada do outro.
+export function curar(s, quem) {
+  if (s.fase !== 'jogo' || s.bola !== quem || s.vidas[quem] >= vidasDo(s.modo)) return s;
+  const vidas = [...s.vidas]; vidas[quem]++;
+  return { ...s, seq: s.seq + 1, vidas, ultimo: { tipo: 'cura', ataque: quem } };
+}
+
+// ---- ferramentas: cada uma vale uma vez por round ----
+export const FERRAMENTAS = {
+  escudo: { nome: 'Escudo', texto: 'Segura a próxima bola que ia te acertar. Contra a Suprema, segura metade.' },
+  luva: { nome: 'Luva', texto: 'A próxima bola fica bem mais fácil de agarrar.' },
+  lenta: { nome: 'Câmera lenta', texto: 'Use com a bola na mão do outro: o próximo arremesso dele sai devagar.' },
+  fumaca: { nome: 'Fumaça', texto: 'Tampa a tela do adversário por alguns segundos.' },
+  agua: { nome: 'Água gelada', texto: 'Com a bola na mão, recupera uma vida.' },
+  olho: { nome: 'Olho vivo', texto: 'Mostra se a próxima bola é finta.' },
+};
+export const NA_MOCHILA = 2;
+export function limparMochila(m) {
+  const ok = [...new Set(Array.isArray(m) ? m : [])].filter(id => Object.hasOwn(FERRAMENTAS, id)).slice(0, NA_MOCHILA);
+  return ok.length === NA_MOCHILA ? ok : ['escudo', 'fumaca'];
+}
+
+// ---- curva ----
+export const DESVIO_CURVA = 9; // graus para o lado: erra quem fica parado, pega quem foge para lá
+export const desvioCurva = (curva, w, h) => curva * foco(w, h) * Math.tan(DESVIO_CURVA * G);
+// Torneio: tombo em graus (negativo = para a direita), lado = para onde a curva vai na tela (-1, 0, 1).
+export function desviouInclinando(tombo, lado, precisa) {
+  const foi = Math.abs(tombo);
+  if (lado) { const caiuNela = foi >= precisa && (tombo < 0 ? 1 : -1) === lado; return { noAlvo: caiuNela, raspou: false }; }
+  return { noAlvo: foi < precisa, raspou: foi >= precisa && foi < precisa + 7 };
 }
 
 // Em empate de sequência vale a versão de quem criou a sala.
@@ -134,3 +168,19 @@ export const inclinacao = m => Math.asin(Math.max(-1, Math.min(1, m[6]))) / G;
 // ---- patente ----
 export const PATENTES = [[0, 'Café com leite'], [100, 'Pereba'], [300, 'Cria'], [700, 'Brabo'], [1500, 'Lenda da rua']];
 export const patente = pontos => PATENTES.findLastIndex(([min]) => pontos >= min);
+
+// ---- enquadramento da detecção ----
+// De longe, olhar só o quadrado do meio deixa a pessoa quase duas vezes maior para o detector.
+// De perto ela não cabe no quadrado, então volta para a imagem inteira. Sem ninguém, alterna.
+export function recorte(perto, w, h) {
+  if (perto) return { x: 0, y: 0, w, h };
+  const l = Math.min(w, h);
+  return { x: (w - l) / 2, y: (h - l) / 2, w: l, h: l };
+}
+// caixas em fração do recorte usado
+export function proximoPerto(perto, caixas) {
+  const maior = [...caixas].sort((a, b) => b.h - a.h)[0];
+  if (!maior) return !perto;
+  return perto ? maior.h >= .42 : maior.y < .02 || maior.y + maior.h > .98;
+}
+export const paraInteira = (c, r, w, h) => ({ x: (r.x + c.x * r.w) / w, y: (r.y + c.y * r.h) / h, w: c.w * r.w / w, h: c.h * r.h / h });

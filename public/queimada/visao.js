@@ -1,5 +1,5 @@
 // Câmera, giroscópio e a fila de detecção.
-import { matriz, IDENTIDADE } from './regras.js';
+import { recorte, proximoPerto, paraInteira, matriz, IDENTIDADE } from './regras.js';
 
 export const video = document.getElementById('camera');
 const agora = () => performance.now();
@@ -31,7 +31,7 @@ export async function ligarCamera() {
   if (video.srcObject?.active) return;
   video.srcObject = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+    video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, resizeMode: 'none' },
   });
   await video.play();
 }
@@ -57,6 +57,17 @@ function novoWorker() {
 
 export async function carregarDetector() {
   if (worker || local) return;
+  if (escolha() === 'gpu') {
+    const w = novoWorker();
+    try {
+      await w.pedir({ criar: 'gpu' });
+      const c = document.createElement('canvas'); c.width = c.height = 320; c.getContext('2d');
+      const img = await createImageBitmap(c);
+      await w.pedir({ img }, [img]); // a primeira compila: melhor aqui, na tela de carregar
+      worker = w; visao.tipo = 'gpu';
+      return;
+    } catch (e) { console.warn('placa de vídeo não serviu:', e); w.fechar(); escolha('cpu'); }
+  }
   const w = novoWorker();
   try {
     await w.pedir({ criar: 'cpu' });
@@ -74,59 +85,58 @@ export async function carregarDetector() {
 const tela = document.createElement('canvas');
 const ctx = tela.getContext('2d', { willReadFrequently: true });
 
+let perto = false;
 async function umaVez() {
-  const e = 320 / Math.max(video.videoWidth, video.videoHeight);
-  tela.width = Math.round(video.videoWidth * e);
-  tela.height = Math.round(video.videoHeight * e);
-  ctx.drawImage(video, 0, 0, tela.width, tela.height);
+  const vw = video.videoWidth, vh = video.videoHeight, r = recorte(perto, vw, vh), e = 320 / Math.max(r.w, r.h);
+  tela.width = Math.round(r.w * e);
+  tela.height = Math.round(r.h * e);
+  ctx.drawImage(video, r.x, r.y, r.w, r.h, 0, 0, tela.width, tela.height);
   const t = agora(), giro = giroEm(t - ATRASO_CAMERA);
   let caixas;
   if (worker) {
     const img = await createImageBitmap(tela);
     ({ caixas } = await worker.pedir({ img }, [img]));
   } else caixas = local(tela);
+  perto = proximoPerto(perto, caixas);
+  caixas = caixas.map(c => paraInteira(c, r, vw, vh));
   tempos.push(agora() - t);
   if (tempos.length > 15) tempos.shift();
   visao.ms = Math.round([...tempos].sort((a, b) => a - b)[tempos.length >> 1]);
   Object.assign(visao, { caixas, t, giro });
 }
 
-// Se o processador for lento, testa a placa de vídeo e fica com o mais rápido.
-// O jogo segue no processador enquanto o outro modelo carrega.
-let candidato;
-function carregarPlaca() {
-  const gpu = novoWorker();
-  gpu.pedir({ criar: 'gpu' }).then(() => { candidato = gpu; })
-    .catch(e => { console.warn('placa de vídeo não serviu:', e); gpu.fechar(); });
-}
-async function comparar() {
-  const cpu = worker, gpu = candidato, antes = visao.ms;
-  candidato = null;
+// Se o processador for lento, mede a placa de vídeo na tela de fim de jogo e guarda a escolha
+// para a próxima abertura. Nunca durante a partida: a primeira vez trava por segundos.
+const escolha = v => { try { if (v) localStorage.setItem('queimadaDetector', v); return localStorage.getItem('queimadaDetector'); } catch { return null; } };
+export async function testarPlaca() {
+  if (!worker || visao.ms < 120 || escolha()) return;
+  escolha('cpu'); // se a placa derrubar a página, não tenta de novo
+  const gpu = novoWorker(), medidas = [], processador = visao.ms;
   try {
-    worker = gpu; visao.tipo = 'gpu';
-    await umaVez();            // a primeira compila e não conta
-    tempos = []; visao.ms = 0;
-    // Para logo se for mais lenta, para não atrapalhar uma jogada.
-    for (let i = 0; i < 8 && visao.ms < antes * 1.3; i++) await umaVez();
-    if (visao.ms < antes) return cpu.fechar();
+    await gpu.pedir({ criar: 'gpu' });
+    for (let i = 0; i < 12; i++) {
+      const img = await createImageBitmap(tela), t = agora();
+      await gpu.pedir({ img }, [img]);
+      if (i > 3) medidas.push(agora() - t);
+    }
+    if (medidas.sort((x, y) => x - y)[medidas.length >> 1] < processador * .75) escolha('gpu');
   } catch (e) { console.warn('placa de vídeo não serviu:', e); }
   gpu.fechar();
-  worker = cpu; visao.tipo = 'cpu'; visao.ms = antes; tempos = [];
 }
 
 export async function rodarDeteccao() {
   if (ligado) return;
   ligado = true;
-  let decidido = false, falhas = 0;
+  let falhas = 0;
   for (;;) {
     if (video.readyState >= 2 && video.videoWidth && !document.hidden) {
       try {
         await umaVez();
-        if (!decidido && tempos.length >= 15) { decidido = true; if (worker && visao.ms > 80) carregarPlaca(); }
-        if (candidato) await comparar();
         falhas = 0; visao.erro = '';
       } catch (e) {
         if (++falhas > 5) visao.erro = String(e.message || e);
+        // a placa pode cair quando o celular troca de aplicativo: volta para o processador
+        if (falhas === 3 && visao.tipo === 'gpu') { worker.fechar(); worker = null; visao.tipo = 'cpu'; tempos = []; escolha('cpu'); await carregarDetector().catch(() => {}); }
         await new Promise(r => setTimeout(r, 200));
       }
     }

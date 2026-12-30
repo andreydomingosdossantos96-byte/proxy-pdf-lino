@@ -19,6 +19,9 @@ let ultimoSinal = 0, queroRevanche = false, eleQuer = false;
 const ler = (chave, padrao) => { try { return JSON.parse(localStorage[chave]) ?? padrao; } catch { return padrao; } };
 const gravar = (chave, v) => { try { localStorage[chave] = JSON.stringify(v); } catch {} };
 let visual = B.limparVisual(ler('queimadaVisual')), mao = B.limparMao(ler('queimadaMao'));
+let mochila = R.limparMochila(ler('queimadaMochila')), usadas = new Set(), ativas = {}, freado = false, fumacaAte = 0;
+let curva = 0, dedoX = 0;           // -1 esquerda, 1 direita
+const visto = ler('queimadaDicas', { ataque: 0, defesa: 0 });
 let moral = 0, armada = false, sequencia = 0;  // barra de Moral, Suprema pronta, jogadas boas seguidas
 let adv = 0, bemEm = 0, ultimaZoada = 0;       // adversário do torneio
 let sessao = 0;                    // invalida esperas de uma sala que já foi fechada
@@ -87,7 +90,7 @@ async function preparar(modo) {
     $('esperaTitulo').textContent = 'Entrando na sala';
     $('esperaTexto').textContent = '';
     for (let i = 0; !rival && s === sessao; i++) {
-      canal.enviar({ t: 'oi', nome: meuNome(), patente: R.patente(pontos()) });
+      canal.enviar({ t: 'oi', nome: meuNome(), patente: R.patente(pontos()), visual });
       if (i === 7) $('esperaTexto').textContent = 'Ninguém respondeu ainda. Confira o código e se a outra pessoa está com a sala aberta.';
       await pausa(1000);
     }
@@ -124,7 +127,7 @@ function sair() {
   const c = canal; setTimeout(() => c?.fechar(), 300);
   canal = rival = estado = minha = dele = undefined;
   pedacos = []; tremor = clarao = 0;
-  treino = queroRevanche = eleQuer = false; carga = castigo = 0; armada = false;
+  treino = queroRevanche = eleQuer = false; carga = castigo = fumacaAte = 0; armada = false;
   batida(false); clipe.parar(); pintarHistorico();
   mostrar('inicio');
 }
@@ -134,14 +137,14 @@ function receber(m) {
   if (m.t === 'oi' && eu === 0) {
     const sumiu = rival && agora() - ultimoSinal > 6000;
     if (rival && rival.id !== m.de && !sumiu) return canal.enviar({ t: 'cheio', para: m.de });
-    rival = { id: m.de, nome: String(m.nome).slice(0, 12), patente: m.patente | 0 };
+    rival = { id: m.de, nome: String(m.nome).slice(0, 12), patente: m.patente | 0, visual: B.limparVisual(m.visual) };
     ultimoSinal = agora();
-    canal.enviar({ t: 'bemvindo', para: m.de, nome: meuNome(), patente: R.patente(pontos()) });
+    canal.enviar({ t: 'bemvindo', para: m.de, nome: meuNome(), patente: R.patente(pontos()), visual });
     if (!estado) adotar(R.novaPartida()); else pintar();
     return canal.enviar({ t: 'estado', s: estado });
   }
   if (m.t === 'bemvindo' && m.para === meuId) {
-    rival = { id: m.de, nome: String(m.nome).slice(0, 12), patente: m.patente | 0 };
+    rival = { id: m.de, nome: String(m.nome).slice(0, 12), patente: m.patente | 0, visual: B.limparVisual(m.visual) };
     ultimoSinal = agora();
     return;
   }
@@ -154,17 +157,24 @@ function receber(m) {
     const bola = Object.hasOwn(B.BOLAS, m.tipo) ? B.BOLAS[m.tipo] : B.BOLAS.minha;
     const voo = Math.min(2000, Math.max(R.VOO_MINIMO, Number(m.voo) || R.VOO_LENTO)), ini = agora();
     const suprema = !!m.suprema;
-    dele = { bola, suprema, janela: bola.janela * (suprema ? .75 : 1), tombo: R.inclinacao(V.giroEm()), voo, ini, finta: !!m.finta, seq: m.seq, toques: [], arte: B.imagem(bola.id, B.limparVisual(m.visual)),
+    const finta = !!m.finta, lado = -Math.sign(m.curva | 0), dv = B.limparVisual(m.visual);
+    const luva = ativas.luva, olho = ativas.olho; ativas.olho = false; if (!finta) ativas.luva = false;
+    const outras = Object.keys(B.BOLAS).filter(id => id !== 'camaleao');
+    dele = { bola, suprema, lado, olho, visual: dv, janela: bola.janela * (suprema ? .75 : 1) * (luva ? 1.9 : 1),
+      falsa: bola.disfarce && B.imagem(outras[Math.floor(Math.random() * outras.length)], dv), tombo: R.inclinacao(V.giroEm()), voo, ini, finta, seq: m.seq, toques: [], arte: B.imagem(bola.id, dv),
       chegadas: bola.gemea ? [ini + voo, ini + voo + bola.gemea] : [ini + voo] };
-    recadoAte = 0; sons[suprema ? 'suprema' : 'arremesso'](); vibrar(40);
+    recadoAte = 0; sons[suprema ? 'suprema' : 'arremesso'](); vibrar(40); pintarItens();
     if (suprema) falar('suprema');
   }
   if (m.t === 'impacto' && dele && m.seq === dele.seq) {
     dele.impacto = true; dele.noAlvo = m.noAlvo; dele.raspou = !!m.raspou;
     if (treino && V.temGiro()) { // no torneio, desviar é inclinar o celular na hora
-      const foi = Math.abs(R.inclinacao(V.giroEm()) - dele.tombo), precisa = dele.bola.id === 'ima' ? 28 : 16;
-      dele.noAlvo = foi < precisa; dele.raspou = foi >= precisa && foi < precisa + 7;
+      if (!m.errou) Object.assign(dele, R.desviouInclinando(R.inclinacao(V.giroEm()) - dele.tombo, dele.lado, dele.bola.id === 'ima' ? 28 : 16));
     }
+  }
+  if (m.t === 'item' && (m.id === 'lenta' || m.id === 'fumaca')) {
+    if (m.id === 'lenta') freado = true; else fumacaAte = agora() + 2800;
+    balao(R.FERRAMENTAS[m.id].nome + '!');
   }
   if (m.t === 'zoa' && ZOEIRAS[m.i]) balao(ZOEIRAS[m.i]);
   if (m.t === 'revanche') { eleQuer = true; talvezRevanche(); }
@@ -176,6 +186,7 @@ function balao(texto) {
   $('balao').textContent = texto; $('balao').hidden = false; sons.zoa();
   clearTimeout(balaoFim); balaoFim = setTimeout(() => { $('balao').hidden = true; }, 1600);
 }
+function trocarEstado(novo) { adotar(novo); canal.enviar({ t: 'estado', s: estado }); }
 function mudar(tipo, extra) {
   adotar(R.aplicar(estado, tipo, extra));
   canal.enviar({ t: 'estado', s: estado });
@@ -184,7 +195,9 @@ function mudar(tipo, extra) {
 function adotar(s) {
   if (estado && JSON.stringify(estado) === JSON.stringify(s)) return;
   const comeco = !estado || s.partida !== estado.partida;
-  estado = s; minha = dele = undefined; carga = 0; fintou = false;
+  estado = s; minha = dele = undefined; carga = curva = 0;
+  if (s.ultimo.tipo !== 'cura') fintou = false;
+  if (comeco || s.ultimo.round != null) { usadas = new Set(); ativas = {}; freado = false; fumacaAte = 0; }
   const u = s.ultimo, souAtaque = u.ataque === eu;
   liberaEm = agora() + R.esperaDe(u);
   prazo = liberaEm + R.TEMPO_COM_A_BOLA;
@@ -203,8 +216,12 @@ function adotar(s) {
       agarrou: souAtaque ? [u.perfeita ? 'Perfeita!' : 'Agarrou!', rival.nome + (u.perfeita ? ' volta com bola turbinada' : ' pegou a sua bola')]
         : [u.perfeita ? 'Perfeita!' : 'Agarrou!', u.perfeita ? 'Sua próxima bola sai turbinada' : rival.nome + ' perdeu uma vida'],
       desviou: souAtaque ? [u.raspou ? 'Raspou!' : 'Desviou!', u.raspou ? 'Passou tirando tinta' : 'A bola passou direto'] : [u.raspou ? 'Raspou!' : 'Desviou!', u.raspou ? 'Mais moral para você' : 'A bola é sua'],
+      bloqueou: souAtaque ? ['Bloqueou!', rival.nome + ' tinha um escudo'] : ['Bloqueou!', 'O escudo segurou'],
+      cura: souAtaque ? ['Refrescou!', 'Uma vida a mais'] : ['Água gelada', rival.nome + ' recuperou uma vida'],
       tempo: souAtaque ? ['Demorou!', 'A bola passou para o outro lado'] : ['A bola é sua'],
     }[u.tipo];
+    if (u.volta) { recadoVolta = souAtaque ? 'Ela voltou para você' : 'Cuidado, ela voltou para ' + rival.nome; }
+    if (u.tipo !== 'cura') { visto[souAtaque ? 'ataque' : 'defesa']++; gravar('queimadaDicas', visto); }
     const venci = u.round === eu, bom = u.tipo === 'queimou' ? souAtaque : u.tipo === 'agarrou' && !souAtaque;
     const apanhei = (u.tipo === 'queimou' || u.tipo === 'agarrou') && !bom;
     if (bom) sequencia++; else if (apanhei) sequencia = 0;
@@ -212,7 +229,7 @@ function adotar(s) {
     const antesM = moral;
     moral = Math.min(R.MORAL_CHEIA, moral + R.ganhoMoral(u, eu, s.modo));
     if (moral >= R.MORAL_CHEIA && antesM < R.MORAL_CHEIA) setTimeout(sons.cheia, 500);
-    recado(a, u.round != null && s.fase === 'jogo' ? `${venci ? 'Você venceu' : rival.nome + ' venceu'} o round` : u.suprema && (bom || apanhei) ? 'Suprema: duas vidas de uma vez' : sequencia > 1 && bom ? sequencia + ' seguidas!' : b, u.round != null ? 1600 : 850);
+    recado(a, u.round != null && s.fase === 'jogo' ? `${venci ? 'Você venceu' : rival.nome + ' venceu'} o round` : u.suprema && (bom || apanhei) ? 'Suprema: duas vidas de uma vez' : sequencia > 1 && bom ? sequencia + ' seguidas!' : u.volta ? recadoVolta : b, u.round != null ? 1600 : 850);
     if (u.round != null && s.fase === 'jogo') setTimeout(() => {
       if (estado !== s) return;
       const m = R.MODOS[s.modo] || R.MODOS.normal;
@@ -233,7 +250,8 @@ function adotar(s) {
     } else if (u.tipo === 'agarrou') {
       sons[u.perfeita ? 'perfeita' : 'agarrou'](); vibrar(60);
       if (!souAtaque) estourar(...meio, u.perfeita ? 40 : 20, ['#FFC233', '#F4EBD3']);
-    } else sons.nada();
+    } else if (u.tipo === 'bloqueou' || u.tipo === 'cura') { sons.agarrou(); vibrar(40); }
+    else sons.nada();
   }
   if (s.fase === 'fim') {
     const n = s.partida;
@@ -251,13 +269,13 @@ function adotar(s) {
       : treino ? (venci && !passou ? 'Você zerou o torneio da rua!' : '') : `Vocês já jogaram ${n} ${n === 1 ? 'partida' : 'partidas'} nesta sala.`);
     $('revanche').disabled = false; $('revanche').textContent = passou ? 'Enfrentar ' + T.ADVERSARIOS[adv + 1].nome : 'Revanche';
     proximoAdv = passou ? adv + 1 : adv;
-    setTimeout(() => { if (estado === s) { pintarLance(); mostrar('fim'); if (venci) estourar(innerWidth / 2, innerHeight * .3, 60, B.CORES); } }, 1900);
+    setTimeout(() => { if (estado === s) { pintarLance(); mostrar('fim'); if (!treino) V.testarPlaca(); if (venci) estourar(innerWidth / 2, innerHeight * .3, 60, B.CORES); } }, 1900);
     sons.apito();
   }
   pintar();
 }
 
-let proximoAdv = 0;
+let proximoAdv = 0, recadoVolta = '';
 // Grava só se o celular estiver dando conta: jogar liso vale mais que o vídeo.
 function gravarLance() { if (nitidez > 1) clipe.comecar(); }
 function pintarLance() {
@@ -286,7 +304,7 @@ function pintar() {
   const velocidade = 1 / R.ritmoDe(estado.ritmo);
   if (estado.fase === 'jogo') batida(true, velocidade);
   if (estado.ultimo.tipo === 'inicio') gravarLance();
-  pintarMoral(); $('nomeBola').textContent = estado.modo === 'sorteio' ? 'Bola surpresa' : B.BOLAS[escolhida].nome;
+  pintarMoral(); pintarItens(); $('nomeBola').textContent = estado.modo === 'sorteio' ? 'Bola surpresa' : B.BOLAS[escolhida].nome;
   $('mao').style.opacity = estado.modo === 'sorteio' ? .35 : 1;
   $('ritmo').textContent = (estado.modo !== 'normal' ? R.MODOS[estado.modo]?.nome + ' · ' : 'Ritmo ') + (1 / R.ritmoDe(estado.ritmo)).toFixed(1).replace('.', ',') + '×';
 }
@@ -327,21 +345,56 @@ function pintarMoral() {
   b.classList.toggle('pronta', cheia); b.setAttribute('aria-pressed', armada);
   b.firstElementChild.textContent = armada ? 'Suprema armada!' : cheia ? 'Toque para armar a Suprema' : 'Moral';
 }
-function mini(id, lado) {
+function mini(id, lado, v = visual) {
   const c = document.createElement('canvas'); c.width = c.height = lado;
-  c.getContext('2d').drawImage(B.imagem(id, visual), 0, 0, lado, lado);
+  c.getContext('2d').drawImage(B.imagem(id, v), 0, 0, lado, lado);
   return c;
 }
 
-function jogar(finta, carregada = false) {
+// ---------- ferramentas ----------
+const ICONES = {
+  escudo: 'M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z', luva: 'M6 11V6a1.5 1.5 0 013 0V4a1.5 1.5 0 013 0v0a1.5 1.5 0 013 0v2a1.5 1.5 0 013 0v8c0 5-2 8-6 8s-6-2-8-6l-1-3a1.5 1.5 0 013-1z',
+  lenta: 'M12 2a10 10 0 100 20 10 10 0 000-20zm1 4v6l4 3-1.4 1.8L11 13V6z', fumaca: 'M7 19a5 5 0 01-1-9.9A6 6 0 0117.6 8 5.5 5.5 0 0117 19z',
+  agua: 'M12 2c4 5.500 7 9 7 13a7 7 0 01-14 0c0-4 3-7.500 7-13z', olho: 'M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 110-8 4 4 0 010 8z',
+};
+const icone = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${ICONES[id]}"/></svg>`;
+function podeUsar(id) {
+  if (estado?.fase !== 'jogo' || usadas.has(id) || dele || minha) return false;
+  if (id === 'lenta') return estado.bola !== eu;
+  if (id === 'agua') return estado.bola === eu && estado.vidas[eu] < R.vidasDo(estado.modo);
+  return true;
+}
+function pintarItens() {
+  mochila.forEach((id, i) => {
+    const b = $('item' + i), pode = podeUsar(id);
+    if (mudou('item' + i, id + pode + !!ativas[id])) {
+      b.innerHTML = icone(id); b.disabled = !pode; b.classList.toggle('ativa', !!ativas[id]);
+      b.setAttribute('aria-label', R.FERRAMENTAS[id].nome);
+    }
+  });
+}
+function usar(id) {
+  if (!podeUsar(id)) return;
+  usadas.add(id); vibrar(30); sons.perfeita();
+  if (id === 'agua') return trocarEstado(R.curar(estado, eu));
+  if (id === 'lenta' || id === 'fumaca') canal.enviar({ t: 'item', id }); else ativas[id] = true;
+  recado(R.FERRAMENTAS[id].nome + '!', { escudo: 'Segura a próxima', luva: 'A próxima é fácil de agarrar', lenta: 'A próxima dele vem devagar', fumaca: 'Tampou a tela dele', olho: 'A próxima não engana' }[id], 900);
+  pintarItens();
+}
+[0, 1].forEach(i => { $('item' + i).onclick = () => usar(mochila[i]); });
+
+function jogar(finta, carregada = false, efeito = 0) {
   if (!minhaVez() || (finta && fintou)) return;
   if (!alvoNaMira()) { recado('Fora da mira', '', 500); sons.nada(); return; }
   const ids = Object.keys(B.BOLAS), surpresa = estado.modo === 'sorteio';
   const bola = B.BOLAS[surpresa ? ids[Math.floor(Math.random() * ids.length)] : escolhida], seq = estado.seq, suprema = armada;
-  const voo = R.tempoVoo(bola, { carregada: finta ? Math.random() < .5 : carregada, ritmo: estado.ritmo, turbo: estado.turbo === eu });
+  const lado = finta || bola.id === 'ima' ? 0 : efeito;
+  const voo = Math.round(R.tempoVoo(bola, { carregada: finta ? Math.random() < .5 : carregada, ritmo: estado.ritmo, turbo: estado.turbo === eu }) * (freado ? 1.5 : 1));
+  if (!finta) freado = false;
   const vw = video.videoWidth, vh = video.videoHeight;
-  const b = minha = { ini: agora(), bola, voo, finta, seq, suprema, arte: B.imagem(bola.id, visual), dir: R.raio(V.giroEm(), vw / 2, vh / 2, vw, vh) };
-  canal.enviar({ t: 'bola', tipo: bola.id, visual, voo, finta, suprema, seq });
+  const b = minha = { ini: agora(), bola, voo, finta, seq, suprema, curva: lado, arte: B.imagem(bola.id, visual), dir: R.raio(V.giroEm(), vw / 2 + R.desvioCurva(lado, vw, vh), vh / 2, vw, vh) };
+  canal.enviar({ t: 'bola', tipo: bola.id, visual, voo, finta, suprema, curva: lado, seq });
+  pintarItens();
   sons[suprema ? 'suprema' : 'arremesso'](); vibrar(30);
   if (suprema) falar('suprema');
   if (finta) { fintou = true; prazo += voo; setTimeout(() => { if (minha === b) minha = undefined; }, voo + 100); return; }
@@ -384,6 +437,7 @@ function tocar() {
   if (t < castigo) { sons.nada(); return; }
   dele.toques.push(t);
   if (dele.finta) return;
+  if (dele.bola.espinho) { recado('Espetou!', 'Cacto não se agarra', 900); return mudar('queimou', { suprema: dele.suprema }); }
   const a = R.agarrar(dele.toques, dele.chegadas, dele.janela, t);
   if (a.pegou) return mudar('agarrou', { perfeita: a.perfeita, suprema: dele.suprema });
   if (!a.fim) { recado('Mais uma!', '', 300); return som(500, 900, .1); }
@@ -412,6 +466,36 @@ function bola(arte, x, y, r, opaca = 1, giro = 0) {
   g.rotate(-giro); g.translate(-x, -y);
   g.globalAlpha = 1;
 }
+const FORMAS = {
+  ponto: p => { g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); },
+  coracao: p => B.coracao(g, p.x, p.y, p.r * 1.3),
+  estrela: p => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? p.r * .45 : p.r * 1.7; g.lineTo(p.x + Math.cos(a) * q, p.y + Math.sin(a) * q); } g.fill(); },
+  nota: p => { g.fillRect(p.x - p.r * 1.6, p.y - p.r, p.r * 3.2, p.r * 2); g.fillStyle = '#0E5A2B'; g.beginPath(); g.arc(p.x, p.y, p.r * .6, 0, 7); g.fill(); },
+};
+const RASTRO = { fogo: ['ponto', ['#FFE14A', '#FF7A14', '#E4472B'], -500], gelo: ['estrela', ['#CFF1FF', '#6FC3FF', '#fff'], 120], coracoes: ['coracao', ['#EE5C9A', '#E4472B'], -200],
+  estrelas: ['estrela', ['#FFE14A', '#fff'], 0], grana: ['nota', ['#3FB65F', '#7BE07F'], 500] };
+function soltarRastro(tipo, x, y, r, t) {
+  if (calmo || tipo === 'sombra' || pedacos.length > 140) return;
+  const a = Math.random() * 7, px = x + Math.cos(a) * r * 1.02, py = y + Math.sin(a) * r * 1.02; // na borda, para não tapar a bola
+  const [forma, cores, peso] = RASTRO[tipo] || ['ponto', [`hsl(${t / 3 % 360} 95% 60%)`], 0];
+  pedacos.push({ x: px, y: py, vx: Math.cos(a) * 45, vy: Math.sin(a) * 45, r: 4 + r * .11, vida: .8, peso, forma, cor: cores[Math.floor(Math.random() * cores.length)] });
+}
+
+// A fantasia do adversário vai na cabeça dele, seguindo a pessoa detectada.
+let cabeca;
+function vestirAdversario(giro, naTela, vw, vh, k, t, dt) {
+  const id = rival?.visual?.fantasia;
+  if (!id || id === 'nenhuma') return;
+  const maior = t - visao.t < 700 && visao.caixas.map(emPixels).sort((a, b) => b.h - a.h)[0];
+  if (!maior) { cabeca = null; return; }
+  const p = naTela(R.projetar(giro, R.raio(visao.giro, maior.x + maior.w / 2, maior.y + maior.h * .015, vw, vh), vw, vh));
+  if (!p) return;
+  // de corpo inteiro a cabeça tem perto de 1/11 da altura em largura; de perto, quem manda é o corpo
+  const q = Math.min(maior.h * .09, maior.w * .5) * k * 1.15, m = 1 - Math.exp(-dt / 50);
+  cabeca = cabeca ? { x: cabeca.x + (p.x - cabeca.x) * m, y: cabeca.y + (p.y - cabeca.y) * m, q: cabeca.q + (q - cabeca.q) * m } : { ...p, q };
+  B.vestir(g, id, cabeca.x, cabeca.y, cabeca.q);
+}
+
 // Fogo em volta da Suprema
 function chamas(x, y, r, t, opaca = 1) {
   if (opaca <= 0) return;
@@ -458,6 +542,8 @@ function quadro() {
     }
   }
 
+  if (!treino) vestirAdversario(giro, naTela, vw, vh, k, t, dt);
+
   // mira: a bola escolhida já aparece no centro
   if (ataque && !minha) {
     const cheia = carga ? Math.min(1, (t - carga) / R.CARGA) : 0;
@@ -465,6 +551,7 @@ function quadro() {
     if (armada) chamas(W / 2, H * .5 + 78, 30, t);
     if (estado.modo !== 'sorteio') bola(B.imagem(escolhida, visual), W / 2, H * .5 + 78, 24 + cheia * 8);
     else { g.fillStyle = '#FFC233'; g.font = '44px Bungee, sans-serif'; g.textAlign = 'center'; g.fillText('?', W / 2, H * .5 + 94); }
+    if (curva) { const f = W / 2 + R.desvioCurva(curva, vw, vh) * k; g.strokeStyle = '#fff'; g.lineWidth = 6; g.setLineDash([4, 14]); g.lineCap = 'round'; g.beginPath(); g.moveTo(W / 2, H * .5 + 60); g.quadraticCurveTo(f + curva * 60, H * .5 + 40, f, H / 2); g.stroke(); g.setLineDash([]); aro(f, H / 2, 13, '#fff', 6); }
     g.fillStyle = alvo ? '#FFC233' : '#fff'; g.beginPath(); g.arc(W / 2, H / 2, 4, 0, 7); g.fill();
     if (cheia) { g.strokeStyle = '#E4472B'; g.lineWidth = 8; g.beginPath(); g.arc(W / 2, H / 2, 48, -Math.PI / 2, -Math.PI / 2 + cheia * Math.PI * 2); g.stroke(); }
     const c = alvo && naTela(R.projetar(giro, R.raio(olhar().giro, alvo.x + alvo.w / 2, alvo.y + alvo.h / 2, vw, vh), vw, vh));
@@ -488,9 +575,11 @@ function quadro() {
     const voar = (ini, opaca) => {
       const f = (t - ini) / minha.voo, e = Math.min(1, f);
       if (!p || f < 0 || f > 1.12) return;
+      const abre = (minha.curva || 0) * Math.sin(e * Math.PI) * W * .22;
       const some = minha.finta ? 1 - (f - R.FIM_DA_FINTA) * 10 : 1 - (f - 1) * 8;
-      if (minha.suprema && opaca === 1) chamas(p.x, p.y + (1 - e) * (1 - e) * H * .35 - Math.sin(e * Math.PI) * 40, W * (.24 - .18 * e), t, some);
-      bola(minha.arte, p.x + (minha.bola.id === 'raio' ? Math.sin(e * 15) * 50 * (1 - e) : 0),
+      if (opaca === 1) soltarRastro(visual.rastro, p.x + abre, p.y + (1 - e) * (1 - e) * H * .35 - Math.sin(e * Math.PI) * 40, W * (.2 - .165 * e), t);
+      if (minha.suprema && opaca === 1) chamas(p.x + abre, p.y + (1 - e) * (1 - e) * H * .35 - Math.sin(e * Math.PI) * 40, W * (.24 - .18 * e), t, some);
+      bola(minha.arte, p.x + abre + (minha.bola.id === 'raio' ? Math.sin(e * 15) * 50 * (1 - e) : 0),
         p.y + (1 - e) * (1 - e) * H * .35 - Math.sin(e * Math.PI) * 40, W * (.2 - .165 * e), Math.min(1, some) * opaca, e * 9);
     };
     for (const s of minha.bola.gemea ? [minha.ini + minha.bola.gemea * .5, minha.ini] : [minha.ini])
@@ -505,13 +594,15 @@ function quadro() {
       const fi = (t - (c - voo)) / voo;
       if (fi < 0 || fi > 1.25 || i < dele.toques.length) return;
       for (let j = calmo ? 0 : 3; j >= 0; j--) {
-        const p = B.trajeto(tipo.id, Math.max(0, fi - j * .035));
+        const p = B.trajeto(tipo.id, Math.max(0, fi - j * .035), dele.lado);
+        if (!j && p.alfa * some > .5 && fi <= 1) soltarRastro(dele.visual.rastro, x + p.dx * W * .32, y, alvoR * (.07 + .93 * p.escala), t);
         if (dele.suprema && !j) chamas(x + p.dx * W * .32, y, alvoR * (.07 + .93 * p.escala) * 1.05, t, p.alfa * some * (fi > 1 ? 1 - (fi - 1) * 4 : 1));
-        bola(dele.arte, x + p.dx * W * .32, y, alvoR * (.07 + .93 * p.escala), p.alfa * some * (fi > 1 ? 1 - (fi - 1) * 4 : 1) * (j ? .2 : 1), (fi - j * .035) * 6);
+        bola(dele.falsa && fi < .72 ? dele.falsa : dele.arte, x + p.dx * W * .32, y, alvoR * (.07 + .93 * p.escala), p.alfa * some * (fi > 1 ? 1 - (fi - 1) * 4 : 1) * (j ? .2 : 1), (fi - j * .035) * 6);
       }
     });
     const perto = Math.max(0, 1 - Math.abs(t - (dele.chegadas[dele.toques.length] ?? 0)) / dele.janela);
-    aro(x, y, alvoR, t < castigo || dele.perdeu ? '#9aa' : dele.suprema ? '#FF8A1F' : tipo.cor, 7 + perto * 8, some);
+    aro(x, y, alvoR, t < castigo || dele.perdeu ? '#9aa' : dele.olho && dele.finta ? '#fff' : dele.falsa && f < .72 ? '#FFC233' : dele.suprema ? '#FF8A1F' : tipo.cor, 7 + perto * 8, some);
+    if (dele.olho || tipo.espinho) { g.font = '26px Bungee, sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#000'; g.fillStyle = '#fff'; const m = dele.olho && dele.finta ? 'É finta!' : tipo.espinho ? 'Não toque!' : 'É de verdade'; g.strokeText(m, x, y - alvoR - 22); g.fillText(m, x, y - alvoR - 22); }
     if (tipo.gemea && !dele.perdeu) for (let i = 0; i < 2; i++) { g.fillStyle = i < dele.toques.length ? tipo.cor : 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(x - 16 + i * 32, y + alvoR + 28, 9, 0, 7); g.fill(); }
 
     if (dele.finta && f >= R.FIM_DA_FINTA) {
@@ -519,14 +610,25 @@ function quadro() {
       else recado('Era finta!', '', 500);
       dele = undefined;
     } else if (dele.impacto && (dele.perdeu || R.agarrar(dele.toques, dele.chegadas, dele.janela, t).fim)) {
-      mudar(dele.noAlvo ? 'queimou' : 'desviou', { raspou: dele.raspou, suprema: dele.suprema });
+      if (dele.noAlvo && ativas.escudo) { ativas.escudo = false; mudar(dele.suprema ? 'queimou' : 'bloqueou'); }
+      else mudar(dele.noAlvo ? 'queimou' : 'desviou', { raspou: dele.raspou, suprema: dele.suprema, volta: tipo.volta });
     } else if (t > ini + voo + 6000) dele = undefined;
+  }
+
+  if (t < fumacaAte) {
+    const some = Math.min(1, (fumacaAte - t) / 600);
+    for (let i = 0; i < 11; i++) {
+      const px = W * (.5 + .34 * Math.sin(i * 2.4 + t / 1700)), py = H * (.42 + .2 * Math.cos(i * 1.7 + t / 1400)), q = W * .42;
+      const n = g.createRadialGradient(px, py, 0, px, py, q); n.addColorStop(0, 'rgba(214,214,206,.9)'); n.addColorStop(1, 'rgba(190,190,184,0)');
+      g.globalAlpha = some; g.fillStyle = n; g.fillRect(px - q, py - q, q * 2, q * 2);
+    }
+    g.globalAlpha = 1;
   }
 
   // estilhaços e clarão
   if (pedacos.length) {
     const s = dt / 1000;
-    for (const p of pedacos) { p.vida -= s * 1.6; p.vy += 1500 * s; p.x += p.vx * s; p.y += p.vy * s; g.globalAlpha = Math.max(0, p.vida); g.fillStyle = p.cor; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
+    for (const p of pedacos) { p.vida -= s * 1.6; p.vy += (p.peso ?? 1500) * s; p.x += p.vx * s; p.y += p.vy * s; g.globalAlpha = Math.max(0, Math.min(1, p.vida)); g.fillStyle = p.cor; (FORMAS[p.forma] || FORMAS.ponto)(p); }
     g.globalAlpha = 1; pedacos = pedacos.filter(p => p.vida > 0);
   }
   if (clarao > 0) { clarao -= dt / 450; g.globalAlpha = Math.max(0, clarao * .5); g.fillStyle = '#E4472B'; g.fillRect(-30, -30, W + 60, H + 60); g.globalAlpha = 1; }
@@ -539,10 +641,11 @@ function quadro() {
     if (estado.fase === 'fim') recado('', '', 0);
     else if (!treino && t - ultimoSinal > 5000) recado('Sem sinal', 'Esperando ' + rival.nome + ' voltar', 300);
     else if (visao.erro) recado('Câmera travou', 'Feche e abra o jogo de novo', 300);
-    else if (ataque && !minha) recado(t < liberaEm ? 'A bola é sua' : alvo ? 'Na mira' : treino ? 'Mire nele' : 'Mire no corpo', t < liberaEm ? '' : estado.turbo === eu ? 'Turbinada!' : falta <= 3 ? falta + ' segundos' : '', 0);
-    else if (!ataque && !dele) recado(t < castigo ? 'Só desvie!' : 'Defenda', '', 0);
+    else if (ataque && !minha) recado(t < liberaEm ? 'A bola é sua' : alvo ? 'Na mira' : treino ? 'Mire nele' : 'Mire no corpo', t < liberaEm ? '' : estado.turbo === eu ? 'Turbinada!' : falta <= 3 ? falta + (falta === 1 ? ' segundo' : ' segundos') : visto.ataque < 3 ? 'Toque no botão. Segure para sair rápida' : visto.ataque < 7 ? 'Arraste o botão para o lado: sai com curva' : '', 0);
+    else if (!ataque && !dele) recado(t < castigo ? 'Só desvie!' : 'Defenda', visto.defesa < 3 ? 'Toque quando a bola encher o círculo' : visto.defesa < 6 ? (treino ? 'Ou incline o celular para desviar' : 'Ou dê um passo para o lado') : '', 0);
     else recado('', '', 0);
   }
+  pintarItens();
   const pode = minhaVez() && !!alvo, cheia = !!carga && t - carga >= R.CARGA;
   if (mudou('ataque', ataque)) $('botoes').style.visibility = ataque ? 'visible' : 'hidden';
   const podeZoar = !ataque && !dele && estado.fase === 'jogo';
@@ -614,9 +717,10 @@ $('revanche').onclick = () => {
 };
 const botao = $('arremessar');
 // Dá para segurar antes de a vez abrir: ela sai assim que soltar.
-botao.onpointerdown = e => { if (estado?.fase === 'jogo' && estado.bola === eu && !minha) { botao.setPointerCapture(e.pointerId); carga = agora(); } };
-botao.onpointerup = () => { if (carga) { const forte = agora() - carga >= R.CARGA; carga = 0; jogar(false, forte); } };
-botao.onpointercancel = () => { carga = 0; };
+botao.onpointerdown = e => { if (estado?.fase === 'jogo' && estado.bola === eu && !minha) { botao.setPointerCapture(e.pointerId); carga = agora(); dedoX = e.clientX; curva = 0; } };
+botao.onpointermove = e => { if (!carga) return; const d = e.clientX - dedoX, c = Math.abs(d) > 34 ? Math.sign(d) : 0; if (c !== curva) { curva = c; vibrar(12); } };
+botao.onpointerup = () => { if (carga) { const forte = agora() - carga >= R.CARGA; const c = curva; carga = curva = 0; jogar(false, forte, c); } };
+botao.onpointercancel = () => { carga = curva = 0; };
 $('fintar').onclick = () => jogar(true);
 $('mao').onpointerdown = e => {
   const b = e.target.closest('button');
@@ -624,6 +728,24 @@ $('mao').onpointerdown = e => {
 };
 
 // ---------- minhas bolas ----------
+function amostraFantasia(id) {
+  const c = document.createElement('canvas'); c.width = c.height = 88; const d = c.getContext('2d');
+  d.fillStyle = '#E9B48A'; d.beginPath(); d.arc(44, 56, 24, 0, 7); d.fill();
+  d.fillStyle = '#15100E'; for (const x of [35, 53]) { d.beginPath(); d.arc(x, 55, 3, 0, 7); d.fill(); }
+  B.vestir(d, id, 44, 35, 42); return c;
+}
+function fichas(campo, lista, atual, p, desenho) {
+  $(campo).replaceChildren(...Object.entries(lista).map(([id, nome]) => {
+    const b = document.createElement('button'), falta = (B.PRECO[id] || 0) - p;
+    if (desenho) b.append(desenho(id));
+    b.append(falta > 0 ? `${B.PRECO[id]} pontos` : nome);
+    b.disabled = falta > 0; b.setAttribute('aria-label', falta > 0 ? `${nome}, libera com ${B.PRECO[id]} pontos` : nome);
+    b.dataset.v = id; b.setAttribute('aria-pressed', id === atual); return b;
+  }));
+}
+let tema = ler('queimadaTema', 'quadra');
+function vestirTema() { if (!Object.hasOwn(B.TEMAS, tema)) tema = 'quadra'; document.documentElement.dataset.tema = tema; }
+vestirTema();
 function pintarVestiario() {
   $('provador').replaceChildren(mini('minha', 256));
   for (const campo of ['cor', 'cor2']) $(campo).replaceChildren(...B.CORES.map((c, i) => {
@@ -631,8 +753,14 @@ function pintarVestiario() {
     b.style.background = c; b.dataset.v = c; b.setAttribute('aria-label', 'Cor ' + (i + 1)); b.setAttribute('aria-pressed', visual[campo] === c);
     return b;
   }));
-  $('estampa').replaceChildren(...Object.entries(B.ESTAMPAS).map(([id, nome]) => {
-    const b = document.createElement('button'); b.textContent = nome; b.dataset.v = id; b.setAttribute('aria-pressed', visual.estampa === id); return b;
+  const p = pontos();
+  for (const [campo, lista, icone] of [['estampa', B.ESTAMPAS, id => mini('minha', 88, { ...visual, estampa: id, letras: '' })], ['rastro', B.RASTROS], ['fantasia', B.FANTASIAS, amostraFantasia]])
+    fichas(campo, lista, visual[campo], p, icone);
+  fichas('tema', B.TEMAS, tema, p, id => { const a = document.createElement('i'); a.className = 'amostra'; a.dataset.tema = id; return a; });
+  $('ferramentas').replaceChildren(...Object.entries(R.FERRAMENTAS).map(([id, f]) => {
+    const b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('span'), n = document.createElement('b');
+    i.className = 'icone'; i.innerHTML = icone(id); n.textContent = f.nome; t.append(n, f.texto);
+    b.dataset.v = id; b.setAttribute('aria-pressed', mochila.includes(id)); b.append(i, t); return b;
   }));
   $('especiais').replaceChildren(...B.ESPECIAIS.map(id => {
     const b = document.createElement('button'), t = document.createElement('span'), n = document.createElement('b');
@@ -645,7 +773,18 @@ function pintarVestiario() {
 function trocar(campo) {
   $(campo).onclick = e => { const b = e.target.closest('button'); if (!b) return; visual[campo] = b.dataset.v; gravar('queimadaVisual', visual); pintarVestiario(); };
 }
-['cor', 'cor2', 'estampa'].forEach(trocar);
+['cor', 'cor2', 'estampa', 'rastro', 'fantasia'].forEach(trocar);
+$('tema').onclick = e => { const b = e.target.closest('button'); if (!b) return; tema = b.dataset.v; gravar('queimadaTema', tema); vestirTema(); pintarVestiario(); };
+$('ferramentas').onclick = e => {
+  const id = e.target.closest('button')?.dataset.v;
+  if (!id || mochila.includes(id)) return;
+  mochila = [...mochila, id].slice(-R.NA_MOCHILA); gravar('queimadaMochila', mochila); pintarVestiario();
+};
+$('abas').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of $('abas').children) { const sim = x === b; x.setAttribute('aria-selected', sim); $(x.dataset.v).hidden = !sim; }
+  $('vestiario').scrollTop = 0;
+};
 $('letras').value = visual.letras;
 $('letras').oninput = () => { visual = B.limparVisual({ ...visual, letras: $('letras').value }); $('letras').value = visual.letras; gravar('queimadaVisual', visual); pintarVestiario(); };
 $('especiais').onclick = e => {
@@ -653,11 +792,11 @@ $('especiais').onclick = e => {
   if (!id || mao.includes(id)) return;
   mao = [...mao, id].slice(-B.NA_MAO); gravar('queimadaMao', mao); pintarVestiario();
 };
-$('abrirBolas').onclick = () => { mostrar('vestiario'); $('vestiario').scrollTop = 0; };
+$('abrirBolas').onclick = () => { pintarVestiario(); mostrar('vestiario'); $('vestiario').scrollTop = 0; };
 $('fecharBolas').onclick = () => mostrar('inicio');
 document.fonts.load('100px Bungee').finally(pintarVestiario);
 pintarHistorico();
-$('jogo').addEventListener('pointerdown', e => { if (!e.target.closest('#sair, #som, #mao, #moral')) tocar(); });
+$('jogo').addEventListener('pointerdown', e => { if (!e.target.closest('#sair, #som, #mao, #moral, .item')) tocar(); });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { batida(false); clipe.parar(); } if (!document.hidden) { navigator.wakeLock?.request('screen').catch(() => {}); video.play().catch(() => {}); } });
 
