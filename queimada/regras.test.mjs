@@ -18,7 +18,7 @@ test('desviar e estourar o tempo só passam a bola', () => {
 });
 test('o round renova as vidas, a bola vai para quem perdeu e dois rounds encerram', () => {
   let s = R.novaPartida();
-  const pontoDo0 = () => { s = R.aplicar(s, s.bola === 0 ? 'queimou' : 'agarrou'); };
+  const pontoDo0 = () => { s = R.aplicar(s, s.bola === 0 ? 'queimou' : 'agarrou', {}, 0.99); };
   pontoDo0(); pontoDo0(); pontoDo0();
   assert.deepEqual([s.rounds, s.vidas, s.bola, s.fase], [[1, 0], [3, 3], 1, 'jogo']);
   pontoDo0(); pontoDo0(); pontoDo0();
@@ -40,7 +40,7 @@ test('gêmeas pedem os dois toques', () => {
   assert.equal(r([1000], 1391).fim, true);
 });
 test('agarrar perfeita deixa a próxima bola turbinada, só para quem agarrou', () => {
-  let s = R.aplicar(R.novaPartida(), 'agarrou', true);
+  let s = R.aplicar(R.novaPartida(), 'agarrou', { perfeita: true });
   assert.deepEqual([s.turbo, s.bola], [1, 1]);
   assert.equal(R.aplicar(s, 'desviou').turbo, null);
 });
@@ -49,7 +49,7 @@ test('o round acelera, respeita o piso e volta ao começo no round seguinte', ()
   assert.ok(v('minha', 3) < v('minha', 0));
   for (const id in B.BOLAS) assert.ok(v(id, 50, true) >= R.VOO_MINIMO);
   let s = R.novaPartida();
-  while (!s.rounds.some(Boolean)) s = R.aplicar(s, 'queimou');
+  while (!s.rounds.some(Boolean)) s = R.aplicar(s, 'queimou', {}, 0.99);
   assert.equal(s.ritmo, 0);
 });
 test('toda bola chega inteira, visível e no centro do círculo', () => {
@@ -92,4 +92,45 @@ test('quem ficou parado é atingido mesmo que o atacante mexa o celular', () => 
   const caixa = { x: alvo.x - 60, y: alvo.y - 200, w: 120, h: 400 };
   assert.ok(R.dentro(R.projetar(depois, d, 720, 1280), caixa));
   assert.ok(!R.dentro(R.projetar(depois, d, 720, 1280), { ...caixa, x: caixa.x + 160 }));
+});
+test('suprema tira duas vidas de quem errar, sem passar de zero', () => {
+  assert.deepEqual(R.aplicar(R.novaPartida(), 'queimou', { suprema: true }).vidas, [3, 1]);
+  assert.deepEqual(R.aplicar(R.novaPartida(), 'agarrou', { suprema: true }).vidas, [1, 3]);
+  const s = { ...R.novaPartida(), vidas: [3, 1], rounds: [1, 0] };
+  assert.deepEqual([R.aplicar(s, 'queimou', { suprema: true }).vidas, R.aplicar(s, 'queimou', { suprema: true }).fase], [[3, 0], 'fim']);
+});
+test('a roleta nunca repete a regra nem sai do catálogo', () => {
+  for (const m in R.MODOS) for (const x of [0, .3, .6, .999, 1]) {
+    const n = R.sortearModo(m, x); assert.ok(n in R.MODOS && n !== m && n !== 'normal');
+  }
+});
+test('as regras da roleta valem no round seguinte', () => {
+  const fimDoRound = sorte => R.aplicar({ ...R.novaPartida(), vidas: [3, 1] }, 'queimou', {}, sorte);
+  assert.deepEqual([fimDoRound(0).modo, fimDoRound(0).vidas], ['subita', [1, 1]]);
+  assert.deepEqual([fimDoRound(.3).modo, fimDoRound(.3).ritmo], ['correria', 4]);
+});
+test('jogada mais difícil dá mais moral e o modo dobro dobra', () => {
+  const g = (u, eu = 1, m) => R.ganhoMoral({ ataque: 0, ...u }, eu, m);
+  assert.ok(g({ tipo: 'agarrou', perfeita: true }) > g({ tipo: 'agarrou' }));
+  assert.ok(g({ tipo: 'desviou', raspou: true }) > g({ tipo: 'desviou' }));
+  assert.equal(g({ tipo: 'desviou' }, 0), 0);
+  assert.equal(g({ tipo: 'agarrou' }, 1, 'dobro'), 2 * g({ tipo: 'agarrou' }));
+});
+test('no torneio o adversário fica parado no mundo quando o celular gira', async () => {
+  const T = await import('../public/queimada/torneio.js');
+  T.posicionar();
+  const x = a => T.caixa(T.ADVERSARIOS[0], R.matriz(a, 90, 0), true, 720, 1280, 0).x;
+  const inicio = x(0);
+  assert.ok(x(20) > inicio + 250); assert.ok(x(-20) < inicio - 250);
+  assert.equal(x(0), inicio);
+});
+test('inclinar o celular para o lado é medido em graus', () => {
+  assert.ok(Math.abs(R.inclinacao(R.matriz(10, 90, 0))) < 1e-9);
+  assert.ok(Math.abs(Math.abs(R.inclinacao(R.matriz(-90, 60, -90))) - 30) < 1e-6);
+});
+test('patente sobe com os pontos', () => {
+  assert.deepEqual([0, 99, 100, 1500, 9999].map(R.patente), [0, 0, 1, 4, 4]);
+});
+test('nenhuma bola gera posição inválida, nem depois de chegar', () => {
+  for (const id in B.BOLAS) for (let f = 0; f <= 1.3; f += .01) assert.ok(Object.values(B.trajeto(id, f)).every(Number.isFinite), `${id} em ${f}`);
 });

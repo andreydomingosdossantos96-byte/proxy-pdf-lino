@@ -37,18 +37,18 @@ export async function abrirCanal(codigo, receber) {
   };
 }
 
-// Adversário do treino. Fica melhor a cada partida e fala as mesmas mensagens de um jogador.
-export function abrirTreino(receber, R, B) {
-  let estado, timers = [];
+// Adversário do torneio. Fala as mesmas mensagens de um jogador de verdade.
+export function abrirTreino(receber, R, B, adv, fugir) {
+  let estado, timers = [], tonto = false, jogadas = 0;
   const depois = (ms, f) => timers.push(setTimeout(f, ms));
+  const sorte = p => Math.random() < p;
   const responder = m => receber({ ...m, de: 'robo' });
-  const nivel = () => Math.min(5, estado.partida - 1);
   const visual = { ...B.VISUAL_INICIAL, cor: '#7B4BD6', cor2: '#FFC233', estampa: 'estrela' };
   const arremessar = jaFintou => {
-    const seq = estado.seq, finta = !jaFintou && Math.random() < 0.3;
-    const ids = Object.keys(B.BOLAS), tipo = ids[Math.floor(Math.random() * ids.length)];
-    const voo = R.tempoVoo(B.BOLAS[tipo], { carregada: Math.random() < 0.4 + nivel() * 0.1, ritmo: estado.ritmo, turbo: estado.turbo === 1 });
-    responder({ t: 'bola', tipo, visual, voo, finta, seq });
+    const seq = estado.seq, finta = !jaFintou && sorte(adv.finta), suprema = jogadas > 3 && sorte(adv.suprema);
+    const ids = estado.modo === 'sorteio' ? Object.keys(B.BOLAS) : adv.bolas, tipo = ids[Math.floor(Math.random() * ids.length)];
+    const voo = R.tempoVoo(B.BOLAS[tipo], { carregada: sorte(adv.forte), ritmo: estado.ritmo, turbo: estado.turbo === 1 });
+    responder({ t: 'bola', tipo, visual, voo, finta, suprema, seq });
     if (finta) depois(voo + 250, () => arremessar(true));
     else depois(voo, () => responder({ t: 'impacto', noAlvo: true, seq }));
   };
@@ -56,18 +56,22 @@ export function abrirTreino(receber, R, B) {
     enviar(m) {
       if (m.t === 'estado') {
         if (estado?.seq === m.s.seq) return;
-        estado = m.s;
+        estado = m.s; tonto = false; jogadas++;
         timers.forEach(clearTimeout); timers = [];
-        if (estado.fase === 'jogo' && estado.bola === 1) depois(R.esperaDe(estado.ultimo) + 300 + Math.random() * 1500, () => arremessar(false));
+        const u = estado.ultimo, marcou = u.tipo === 'queimou' && u.ataque === 1 || u.tipo === 'agarrou' && u.ataque === 0;
+        if (marcou && sorte(.4)) depois(700, () => responder({ t: 'zoa', i: Math.floor(Math.random() * 6) }));
+        if (estado.fase === 'jogo' && estado.bola === 1) depois(R.esperaDe(u) + 400 + Math.random() * 1500, () => arremessar(false));
+      }
+      if (m.t === 'bola') {
+        // quem cai na finta fica sem reação na bola seguinte
+        if (m.finta) { if (sorte(.55)) { tonto = true; fugir(m.voo * .5); } }
+        else if (!tonto && sorte(adv.desvia)) fugir(Math.max(0, m.voo - 330));
       }
       if (m.t === 'impacto') {
-        const base = estado;
-        depois(120, () => {
-          const pegou = Math.random() < 0.25 + nivel() * 0.08;
-          responder({ t: 'estado', s: R.aplicar(base, pegou ? 'agarrou' : m.noAlvo ? 'queimou' : 'desviou', pegou && Math.random() < 0.3) });
-        });
+        const base = estado, pegou = !tonto && sorte(adv.pega * (m.suprema ? .5 : 1));
+        depois(90, () => responder({ t: 'estado', s: R.aplicar(base, pegou ? 'agarrou' : m.noAlvo ? 'queimou' : 'desviou',
+          { perfeita: pegou && sorte(.3), raspou: !pegou && !m.noAlvo && m.raspou, suprema: m.suprema }) }));
       }
-      if (m.t === 'revanche') depois(300, () => responder({ t: 'revanche' }));
     },
     fechar() { timers.forEach(clearTimeout); },
   };

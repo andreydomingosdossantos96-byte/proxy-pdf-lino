@@ -25,7 +25,7 @@ export function trajeto(id, f) {
   if (id === 'foguete') p.escala = f ** 3;
   if (id === 'fantasma') p.alfa = f < 0.5 ? 1 - entre(0.3, 0.42, f) : entre(0.82, 0.94, f);
   if (id === 'ioio') p.escala = f < 0.4 ? 0.72 * (f / 0.4) ** 1.5 : f < 0.75 ? 0.72 - 0.14 * Math.sin((f - 0.4) / 0.35 * Math.PI) : 0.72 + 0.28 * ((f - 0.75) / 0.25);
-  if (id === 'raio') { const v = f * 5, onda = 4 * Math.abs(v / 2 - Math.floor(v / 2 + 0.5)) - 1; p.dx = onda * 0.95 * Math.min(1, f * 4) * (1 - f) ** 0.6; }
+  if (id === 'raio') { const v = f * 5, onda = 4 * Math.abs(v / 2 - Math.floor(v / 2 + 0.5)) - 1; p.dx = onda * 0.95 * Math.min(1, f * 4) * Math.max(0, 1 - f) ** 0.6; }
   if (f > 1) p.escala = f * f;
   return p;
 }

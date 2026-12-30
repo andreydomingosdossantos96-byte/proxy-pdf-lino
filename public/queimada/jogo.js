@@ -1,6 +1,9 @@
 import * as R from './regras.js';
 import * as B from './bolas.js';
 import * as V from './visao.js';
+import * as T from './torneio.js';
+import * as clipe from './clipe.js';
+import { ligar as ligarSom, som, sons, falar, batida, silenciar, definirNarrador } from './som.js';
 import { abrirCanal, abrirTreino, meuId } from './rede.js';
 
 const $ = id => document.getElementById(id);
@@ -16,28 +19,15 @@ let ultimoSinal = 0, queroRevanche = false, eleQuer = false;
 const ler = (chave, padrao) => { try { return JSON.parse(localStorage[chave]) ?? padrao; } catch { return padrao; } };
 const gravar = (chave, v) => { try { localStorage[chave] = JSON.stringify(v); } catch {} };
 let visual = B.limparVisual(ler('queimadaVisual')), mao = B.limparMao(ler('queimadaMao'));
+let moral = 0, armada = false, sequencia = 0;  // barra de Moral, Suprema pronta, jogadas boas seguidas
+let adv = 0, bemEm = 0, ultimaZoada = 0;       // adversário do torneio
 let sessao = 0;                    // invalida esperas de uma sala que já foi fechada
 
-// ---------- som e vibração ----------
-let audio;
-function som(de, ate, dur, tipo = 'sine', vol = 0.25) {
-  if (!audio) return;
-  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-  o.type = tipo; o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(ate, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
-}
-const sons = {
-  arremesso: () => som(220, 700, .18, 'triangle'), pancada: () => som(170, 45, .35, 'square', .3),
-  agarrou: () => { som(500, 900, .12); setTimeout(() => som(800, 1300, .18), 90); },
-  perfeita: () => [660, 880, 1320].forEach((f, i) => setTimeout(() => som(f, f * 1.05, .16, 'triangle'), i * 70)),
-  nada: () => som(300, 200, .12, 'triangle', .12), apito: () => som(1900, 2100, .3, 'square', .08),
-};
 const vibrar = p => navigator.vibrate?.(p);
 
 // ---------- telas ----------
 function mostrar(qual) {
-  for (const id of ['inicio', 'vestiario', 'espera', 'jogo', 'fim']) $(id).hidden = id !== qual && !(qual === 'fim' && id === 'jogo');
+  for (const id of ['inicio', 'torneio', 'vestiario', 'espera', 'jogo', 'fim']) $(id).hidden = id !== qual && !(qual === 'fim' && id === 'jogo');
 }
 function erro(texto) { $('erro').textContent = texto; $('erro').hidden = !texto; }
 let recadoAte = 0, recadoAtual = '';
@@ -53,7 +43,7 @@ function recado(grande, pequeno = '', dura = 1500) {
 const ultimos = {};
 function mudou(chave, v) { if (ultimos[chave] === v) return false; ultimos[chave] = v; return true; }
 function vidas(el, n) {
-  el.innerHTML = Array.from({ length: R.VIDAS }, (_, i) => `<i class="${i < n ? '' : 'foi'}"></i>`).join('');
+  el.innerHTML = Array.from({ length: R.vidasDo(estado.modo) }, (_, i) => `<i class="${i < n ? '' : 'foi'}"></i>`).join('');
   el.setAttribute('aria-label', n + ' vidas');
 }
 
@@ -67,20 +57,20 @@ async function preparar(modo) {
   const s = ++sessao;
   erro('');
   try { localStorage.queimadaNome = meuNome(); } catch {}
-  audio ||= window.AudioContext && new AudioContext();
-  audio?.resume();
+  definirNarrador(modo !== 'entrar');
+  ligarSom();
   $('salaCodigo').hidden = $('convidar').hidden = true;
   $('esperaTitulo').textContent = 'Preparando a câmera';
-  $('esperaTexto').textContent = 'Na primeira vez baixa uns 20 MB. Se puder, use o Wi-Fi.';
+  $('esperaTexto').textContent = modo === 'treino' ? '' : 'Na primeira vez baixa uns 20 MB. Se puder, use o Wi-Fi.';
   mostrar('espera');
   try {
     await V.ligarGiro();       // precisa ser o primeiro pedido depois do toque
     await V.ligarCamera();
     navigator.wakeLock?.request('screen').catch(() => {});
+    if (modo === 'treino') { if (s === sessao) comecarTreino(); return; } // o adversário é desenhado: não precisa do detector
     await V.carregarDetector();
     if (s !== sessao) return;
     V.rodarDeteccao();
-    if (modo === 'treino') return comecarTreino();
     eu = modo === 'criar' ? 0 : 1;
     codigo = modo === 'criar' ? sortear() : $('codigo').value.trim().toUpperCase();
     const c = await abrirCanal(codigo, receber);
@@ -97,7 +87,7 @@ async function preparar(modo) {
     $('esperaTitulo').textContent = 'Entrando na sala';
     $('esperaTexto').textContent = '';
     for (let i = 0; !rival && s === sessao; i++) {
-      canal.enviar({ t: 'oi', nome: meuNome() });
+      canal.enviar({ t: 'oi', nome: meuNome(), patente: R.patente(pontos()) });
       if (i === 7) $('esperaTexto').textContent = 'Ninguém respondeu ainda. Confira o código e se a outra pessoa está com a sala aberta.';
       await pausa(1000);
     }
@@ -113,11 +103,19 @@ async function preparar(modo) {
 }
 
 function comecarTreino() {
-  treino = true; eu = 0;
-  canal = abrirTreino(receber, R, B);
-  rival = { id: 'robo', nome: 'Robô' };
+  canal?.fechar();
+  treino = true; eu = 0; estado = undefined;
+  T.posicionar();
+  canal = abrirTreino(receber, R, B, T.ADVERSARIOS[adv], T.fugir);
+  rival = { id: 'robo', nome: T.ADVERSARIOS[adv].nome };
   adotar(R.novaPartida());
   canal.enviar({ t: 'estado', s: estado });
+}
+const pontos = () => Number(ler('queimadaPontos', 0)) || 0;
+const nomePatente = i => R.PATENTES[i]?.[1] || R.PATENTES[0][1];
+function pintarHistorico() {
+  const h = ler('queimadaHistorico', { v: 0, d: 0 }), p = pontos(), i = R.patente(p), prox = R.PATENTES[i + 1];
+  $('historico').textContent = p ? `${nomePatente(i)} · ${p} pontos · ${h.v}V ${h.d}D` + (prox ? ` · faltam ${prox[0] - p} para ${prox[1]}` : '') : '';
 }
 
 function sair() {
@@ -126,8 +124,8 @@ function sair() {
   const c = canal; setTimeout(() => c?.fechar(), 300);
   canal = rival = estado = minha = dele = undefined;
   pedacos = []; tremor = clarao = 0;
-  treino = queroRevanche = eleQuer = false; carga = castigo = 0;
-  const h = ler('queimadaHistorico'); if (h) $('historico').textContent = `Seu histórico: ${h.v} ${h.v === 1 ? 'vitória' : 'vitórias'} e ${h.d} ${h.d === 1 ? 'derrota' : 'derrotas'}.`;
+  treino = queroRevanche = eleQuer = false; carga = castigo = 0; armada = false;
+  batida(false); clipe.parar(); pintarHistorico();
   mostrar('inicio');
 }
 
@@ -136,14 +134,14 @@ function receber(m) {
   if (m.t === 'oi' && eu === 0) {
     const sumiu = rival && agora() - ultimoSinal > 6000;
     if (rival && rival.id !== m.de && !sumiu) return canal.enviar({ t: 'cheio', para: m.de });
-    rival = { id: m.de, nome: String(m.nome).slice(0, 12) };
+    rival = { id: m.de, nome: String(m.nome).slice(0, 12), patente: m.patente | 0 };
     ultimoSinal = agora();
-    canal.enviar({ t: 'bemvindo', para: m.de, nome: meuNome() });
+    canal.enviar({ t: 'bemvindo', para: m.de, nome: meuNome(), patente: R.patente(pontos()) });
     if (!estado) adotar(R.novaPartida()); else pintar();
     return canal.enviar({ t: 'estado', s: estado });
   }
   if (m.t === 'bemvindo' && m.para === meuId) {
-    rival = { id: m.de, nome: String(m.nome).slice(0, 12) };
+    rival = { id: m.de, nome: String(m.nome).slice(0, 12), patente: m.patente | 0 };
     ultimoSinal = agora();
     return;
   }
@@ -155,16 +153,31 @@ function receber(m) {
   if (m.t === 'bola' && estado?.fase === 'jogo' && m.seq === estado.seq && estado.bola !== eu) {
     const bola = Object.hasOwn(B.BOLAS, m.tipo) ? B.BOLAS[m.tipo] : B.BOLAS.minha;
     const voo = Math.min(2000, Math.max(R.VOO_MINIMO, Number(m.voo) || R.VOO_LENTO)), ini = agora();
-    dele = { bola, voo, ini, finta: !!m.finta, seq: m.seq, toques: [], arte: B.imagem(bola.id, B.limparVisual(m.visual)),
+    const suprema = !!m.suprema;
+    dele = { bola, suprema, janela: bola.janela * (suprema ? .75 : 1), tombo: R.inclinacao(V.giroEm()), voo, ini, finta: !!m.finta, seq: m.seq, toques: [], arte: B.imagem(bola.id, B.limparVisual(m.visual)),
       chegadas: bola.gemea ? [ini + voo, ini + voo + bola.gemea] : [ini + voo] };
-    recadoAte = 0; sons.arremesso(); vibrar(40);
+    recadoAte = 0; sons[suprema ? 'suprema' : 'arremesso'](); vibrar(40);
+    if (suprema) falar('suprema');
   }
-  if (m.t === 'impacto' && dele && m.seq === dele.seq) { dele.impacto = true; dele.noAlvo = m.noAlvo; }
+  if (m.t === 'impacto' && dele && m.seq === dele.seq) {
+    dele.impacto = true; dele.noAlvo = m.noAlvo; dele.raspou = !!m.raspou;
+    if (treino && V.temGiro()) { // no torneio, desviar é inclinar o celular na hora
+      const foi = Math.abs(R.inclinacao(V.giroEm()) - dele.tombo), precisa = dele.bola.id === 'ima' ? 28 : 16;
+      dele.noAlvo = foi < precisa; dele.raspou = foi >= precisa && foi < precisa + 7;
+    }
+  }
+  if (m.t === 'zoa' && ZOEIRAS[m.i]) balao(ZOEIRAS[m.i]);
   if (m.t === 'revanche') { eleQuer = true; talvezRevanche(); }
   if (m.t === 'tchau') { const n = rival.nome; sair(); erro(n + ' saiu da partida.'); }
 }
-function mudar(tipo, perfeita) {
-  adotar(R.aplicar(estado, tipo, perfeita));
+const ZOEIRAS = ['Kkkkkk', 'Foi sorte', 'Chora não', 'Tá com medo?', 'Respeita', 'Mídia demais'];
+let balaoFim;
+function balao(texto) {
+  $('balao').textContent = texto; $('balao').hidden = false; sons.zoa();
+  clearTimeout(balaoFim); balaoFim = setTimeout(() => { $('balao').hidden = true; }, 1600);
+}
+function mudar(tipo, extra) {
+  adotar(R.aplicar(estado, tipo, extra));
   canal.enviar({ t: 'estado', s: estado });
 }
 
@@ -177,21 +190,40 @@ function adotar(s) {
   prazo = liberaEm + R.TEMPO_COM_A_BOLA;
   if (comeco) {
     queroRevanche = eleQuer = false; castigo = 0; recarga = {}; escolhida = 'minha';
+    moral = 0; armada = false; sequencia = 0; clipe.zerar(); $('balao').hidden = true;
     conta = { queimou: 0, agarrou: 0, perfeitas: 0, desviou: 0 };
     pintarMao();
     mostrar('jogo');
-    recado('Afastem-se', '4 passos, corpo inteiro na tela', 3500);
-    sons.apito();
+    if (treino) recado(`Cadê ${rival.nome}?`, V.temGiro() ? 'Gire para mirar. Incline o celular para desviar.' : 'Mire nele. Toque na hora certa para agarrar.', 4000);
+    else recado('Afastem-se', `4 passos. ${rival.nome} é ${nomePatente(rival.patente)}`, 3500);
+    sons.apito(); falar('bora', .4);
   } else {
     const [a, b] = {
       queimou: souAtaque ? ['Queimou!', rival.nome + ' perdeu uma vida'] : ['Queimado!', 'Você perdeu uma vida'],
       agarrou: souAtaque ? [u.perfeita ? 'Perfeita!' : 'Agarrou!', rival.nome + (u.perfeita ? ' volta com bola turbinada' : ' pegou a sua bola')]
         : [u.perfeita ? 'Perfeita!' : 'Agarrou!', u.perfeita ? 'Sua próxima bola sai turbinada' : rival.nome + ' perdeu uma vida'],
-      desviou: souAtaque ? ['Desviou!', 'A bola passou direto'] : ['Desviou!', 'A bola é sua'],
+      desviou: souAtaque ? [u.raspou ? 'Raspou!' : 'Desviou!', u.raspou ? 'Passou tirando tinta' : 'A bola passou direto'] : [u.raspou ? 'Raspou!' : 'Desviou!', u.raspou ? 'Mais moral para você' : 'A bola é sua'],
       tempo: souAtaque ? ['Demorou!', 'A bola passou para o outro lado'] : ['A bola é sua'],
     }[u.tipo];
-    const venci = u.round === eu;
-    recado(a, u.round != null && s.fase === 'jogo' ? `${venci ? 'Você venceu' : rival.nome + ' venceu'} o round` : b, u.round != null ? 2600 : 850);
+    const venci = u.round === eu, bom = u.tipo === 'queimou' ? souAtaque : u.tipo === 'agarrou' && !souAtaque;
+    const apanhei = (u.tipo === 'queimou' || u.tipo === 'agarrou') && !bom;
+    if (bom) sequencia++; else if (apanhei) sequencia = 0;
+    if (apanhei) bemEm = agora();
+    const antesM = moral;
+    moral = Math.min(R.MORAL_CHEIA, moral + R.ganhoMoral(u, eu, s.modo));
+    if (moral >= R.MORAL_CHEIA && antesM < R.MORAL_CHEIA) setTimeout(sons.cheia, 500);
+    recado(a, u.round != null && s.fase === 'jogo' ? `${venci ? 'Você venceu' : rival.nome + ' venceu'} o round` : u.suprema && (bom || apanhei) ? 'Suprema: duas vidas de uma vez' : sequencia > 1 && bom ? sequencia + ' seguidas!' : b, u.round != null ? 1600 : 850);
+    if (u.round != null && s.fase === 'jogo') setTimeout(() => {
+      if (estado !== s) return;
+      const m = R.MODOS[s.modo] || R.MODOS.normal;
+      recado(m.nome, m.texto, 1700); falar(m.fala);
+    }, 1600);
+    falar(s.fase === 'fim' ? null : u.tipo === 'agarrou' ? (u.perfeita ? 'perfeita' : 'agarrou')
+      : u.tipo === 'queimou' ? (sequencia > 2 ? 'fogo' : sequencia === 2 ? 'jogando' : Math.random() < .5 ? 'queimou' : 'toma')
+      : u.tipo === 'desviou' ? (u.raspou ? 'raspou' : 'liso') : null);
+    const nota = !souAtaque && u.tipo === 'desviou' ? (u.raspou ? 60 : 30) : !bom ? 0
+      : s.fase === 'fim' ? 100 : u.suprema ? 90 : u.perfeita ? 80 : u.tipo === 'agarrou' ? 60 : 40 + sequencia * 5;
+    clipe.encerrar(nota, a.replace('!', '')).then(() => { if (estado === s && s.fase === 'jogo') gravarLance(); });
     if (u.tipo === 'queimou' ? souAtaque : !souAtaque && u.tipo in conta) conta[u.tipo]++;
     if (u.perfeita && !souAtaque) conta.perfeitas++;
     const meio = [innerWidth / 2, innerHeight / 2];
@@ -206,14 +238,36 @@ function adotar(s) {
   if (s.fase === 'fim') {
     const n = s.partida;
     $('fimTitulo').textContent = s.vencedor === eu ? 'Você venceu!' : rival.nome + ' venceu';
+    const venci = s.vencedor === eu;
+    batida(false); falar(venci ? 'acabou' : 'perdeu', .5);
+    const patenteAntes = R.patente(pontos());
+    const ganho = Math.round(((venci ? 30 : 10) + conta.queimou * 2 + conta.agarrou * 4 + conta.perfeitas * 6 + conta.desviou * 2) * (treino ? .5 : 1));
+    gravar('queimadaPontos', pontos() + ganho);
+    const agoraP = R.patente(pontos()), passou = treino && venci && adv + 1 < T.ADVERSARIOS.length;
+    if (treino && venci && adv >= ler('queimadaTorneio', 0)) gravar('queimadaTorneio', adv + 1);
     if (!treino) { const h = ler('queimadaHistorico', { v: 0, d: 0 }); h[s.vencedor === eu ? 'v' : 'd']++; gravar('queimadaHistorico', h); }
     $('numeros').innerHTML = [['Queimou', conta.queimou], ['Agarrou', conta.agarrou], ['Perfeitas', conta.perfeitas], ['Desviou', conta.desviou]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
-    $('fimTexto').textContent = `${s.rounds[eu]} a ${s.rounds[1 - eu]} em rounds. Vocês já jogaram ${n} ${n === 1 ? 'partida' : 'partidas'} nesta sala.`;
-    $('revanche').disabled = false; $('revanche').textContent = 'Revanche';
-    setTimeout(() => estado === s && mostrar('fim'), 1300);
+    $('fimTexto').textContent = `${s.rounds[eu]} a ${s.rounds[1 - eu]} em rounds, mais ${ganho} pontos. ` + (agoraP > patenteAntes ? `Você subiu para ${nomePatente(agoraP)}!`
+      : treino ? (venci && !passou ? 'Você zerou o torneio da rua!' : '') : `Vocês já jogaram ${n} ${n === 1 ? 'partida' : 'partidas'} nesta sala.`);
+    $('revanche').disabled = false; $('revanche').textContent = passou ? 'Enfrentar ' + T.ADVERSARIOS[adv + 1].nome : 'Revanche';
+    proximoAdv = passou ? adv + 1 : adv;
+    setTimeout(() => { if (estado === s) { pintarLance(); mostrar('fim'); if (venci) estourar(innerWidth / 2, innerHeight * .3, 60, B.CORES); } }, 1900);
     sons.apito();
   }
   pintar();
+}
+
+let proximoAdv = 0;
+// Grava só se o celular estiver dando conta: jogar liso vale mais que o vídeo.
+function gravarLance() { if (nitidez > 1) clipe.comecar(); }
+function pintarLance() {
+  const l = clipe.lance(), v = $('lance');
+  if (v.src) { URL.revokeObjectURL(v.src); v.removeAttribute('src'); }
+  $('areaLance').hidden = !l;
+  if (!l) return;
+  v.src = URL.createObjectURL(l.blob); v.play().catch(() => {});
+  $('legendaLance').textContent = 'Seu melhor lance: ' + l.legenda;
+  $('avisoLance').hidden = treino;
 }
 
 function talvezRevanche() {
@@ -229,17 +283,29 @@ function pintar() {
   $('eu').textContent = meuNome(); $('ele').textContent = rival.nome;
   vidas($('vidasEu'), estado.vidas[eu]); vidas($('vidasEle'), estado.vidas[1 - eu]);
   $('rounds').textContent = `${estado.rounds[eu]}×${estado.rounds[1 - eu]}`;
-  $('ritmo').textContent = 'Ritmo ' + (1 / R.ritmoDe(estado.ritmo)).toFixed(1).replace('.', ',') + '×';
+  const velocidade = 1 / R.ritmoDe(estado.ritmo);
+  if (estado.fase === 'jogo') batida(true, velocidade);
+  if (estado.ultimo.tipo === 'inicio') gravarLance();
+  pintarMoral(); $('nomeBola').textContent = estado.modo === 'sorteio' ? 'Bola surpresa' : B.BOLAS[escolhida].nome;
+  $('mao').style.opacity = estado.modo === 'sorteio' ? .35 : 1;
+  $('ritmo').textContent = (estado.modo !== 'normal' ? R.MODOS[estado.modo]?.nome + ' · ' : 'Ritmo ') + (1 / R.ritmoDe(estado.ritmo)).toFixed(1).replace('.', ',') + '×';
 }
 
 // ---------- mira ----------
 const emPixels = c => ({ x: c.x * video.videoWidth, y: c.y * video.videoHeight, w: c.w * video.videoWidth, h: c.h * video.videoHeight });
+// Quem está na frente da câmera: a pessoa detectada ou, no torneio, o adversário desenhado.
+function olhar() {
+  if (!treino) return { caixas: visao.caixas.map(emPixels), giro: visao.giro, t: visao.t };
+  const giro = V.giroEm(), t = agora(), c = T.caixa(T.ADVERSARIOS[adv], giro, V.temGiro(), video.videoWidth, video.videoHeight, t);
+  return { caixas: c ? [c] : [], giro, t };
+}
 function alvoNaMira() {
-  if (agora() - visao.t > 700) return null;
+  const o = olhar();
+  if (agora() - o.t > 700) return null;
   const vw = video.videoWidth, vh = video.videoHeight;
   // A detecção é de alguns instantes atrás: leva o centro da mira de agora para aquela imagem.
-  const p = R.projetar(visao.giro, R.raio(V.giroEm(), vw / 2, vh / 2, vw, vh), vw, vh);
-  return visao.caixas.map(emPixels).find(c => R.dentro(p, c)) || null;
+  const p = R.projetar(o.giro, R.raio(V.giroEm(), vw / 2, vh / 2, vw, vh), vw, vh);
+  return o.caixas.find(c => R.dentro(p, c)) || null;
 }
 
 const minhaVez = () => estado?.fase === 'jogo' && estado.bola === eu && !minha && agora() >= liberaEm;
@@ -255,6 +321,12 @@ function pintarMao() {
   }));
   $('nomeBola').textContent = B.BOLAS[escolhida].nome;
 }
+function pintarMoral() {
+  const cheia = moral >= R.MORAL_CHEIA, b = $('moral');
+  b.disabled = !cheia; b.style.setProperty('--m', moral / R.MORAL_CHEIA);
+  b.classList.toggle('pronta', cheia); b.setAttribute('aria-pressed', armada);
+  b.firstElementChild.textContent = armada ? 'Suprema armada!' : cheia ? 'Toque para armar a Suprema' : 'Moral';
+}
 function mini(id, lado) {
   const c = document.createElement('canvas'); c.width = c.height = lado;
   c.getContext('2d').drawImage(B.imagem(id, visual), 0, 0, lado, lado);
@@ -264,15 +336,18 @@ function mini(id, lado) {
 function jogar(finta, carregada = false) {
   if (!minhaVez() || (finta && fintou)) return;
   if (!alvoNaMira()) { recado('Fora da mira', '', 500); sons.nada(); return; }
-  const bola = B.BOLAS[escolhida], seq = estado.seq;
+  const ids = Object.keys(B.BOLAS), surpresa = estado.modo === 'sorteio';
+  const bola = B.BOLAS[surpresa ? ids[Math.floor(Math.random() * ids.length)] : escolhida], seq = estado.seq, suprema = armada;
   const voo = R.tempoVoo(bola, { carregada: finta ? Math.random() < .5 : carregada, ritmo: estado.ritmo, turbo: estado.turbo === eu });
   const vw = video.videoWidth, vh = video.videoHeight;
-  const b = minha = { ini: agora(), bola, voo, finta, seq, arte: B.imagem(bola.id, visual), dir: R.raio(V.giroEm(), vw / 2, vh / 2, vw, vh) };
-  canal.enviar({ t: 'bola', tipo: bola.id, visual, voo, finta, seq });
-  sons.arremesso(); vibrar(30);
+  const b = minha = { ini: agora(), bola, voo, finta, seq, suprema, arte: B.imagem(bola.id, visual), dir: R.raio(V.giroEm(), vw / 2, vh / 2, vw, vh) };
+  canal.enviar({ t: 'bola', tipo: bola.id, visual, voo, finta, suprema, seq });
+  sons[suprema ? 'suprema' : 'arremesso'](); vibrar(30);
+  if (suprema) falar('suprema');
   if (finta) { fintou = true; prazo += voo; setTimeout(() => { if (minha === b) minha = undefined; }, voo + 100); return; }
+  if (suprema) { moral = 0; armada = false; pintarMoral(); }
   for (const id in recarga) if (recarga[id]) recarga[id]--;
-  if (bola.id !== 'minha') { recarga[bola.id] = B.RECARGA; escolhida = 'minha'; }
+  if (!surpresa && bola.id !== 'minha') { recarga[bola.id] = B.RECARGA; escolhida = 'minha'; }
   pintarMao();
   julgar(b);
 }
@@ -281,22 +356,24 @@ function jogar(finta, carregada = false) {
 async function julgar(b) {
   const chegada = b.ini + b.voo;
   await pausa(b.voo);
-  let noAlvo = false, vista = 0;
+  let noAlvo = false, raspou = false, vista = 0;
   // Celular lento precisa de mais tempo para ver a imagem da chegada.
   const limite = chegada + Math.min(1800, Math.max(400, visao.ms * 3));
   while (agora() < limite && minha === b) {
-    if (visao.t >= chegada && visao.t !== vista) {
-      vista = visao.t;
-      if (visao.caixas.length) {
-        const p = R.projetar(visao.giro, b.dir, video.videoWidth, video.videoHeight);
-        noAlvo = visao.caixas.map(emPixels).some(c => R.dentro(p, c, b.bola.folga));
+    const o = olhar();
+    if (o.t >= chegada && o.t !== vista) {
+      vista = o.t;
+      if (o.caixas.length) {
+        const p = R.projetar(o.giro, b.dir, video.videoWidth, video.videoHeight);
+        noAlvo = o.caixas.some(c => R.dentro(p, c, b.bola.folga));
+        raspou = !noAlvo && o.caixas.some(c => R.dentro(p, c, b.bola.folga + .55));
         break;
       }
     }
     await pausa(10);
   }
   if (minha !== b) return;       // já foi agarrada
-  canal.enviar({ t: 'impacto', noAlvo, seq: b.seq });
+  canal.enviar({ t: 'impacto', noAlvo, raspou, suprema: b.suprema, seq: b.seq });
   await pausa(4000);
   if (minha === b) mudar('tempo'); // a resposta se perdeu no caminho
 }
@@ -307,8 +384,8 @@ function tocar() {
   if (t < castigo) { sons.nada(); return; }
   dele.toques.push(t);
   if (dele.finta) return;
-  const a = R.agarrar(dele.toques, dele.chegadas, dele.bola.janela, t);
-  if (a.pegou) return mudar('agarrou', a.perfeita);
+  const a = R.agarrar(dele.toques, dele.chegadas, dele.janela, t);
+  if (a.pegou) return mudar('agarrou', { perfeita: a.perfeita, suprema: dele.suprema });
   if (!a.fim) { recado('Mais uma!', '', 300); return som(500, 900, .1); }
   dele.perdeu = true;
   const i = dele.toques.length - 1;
@@ -335,6 +412,21 @@ function bola(arte, x, y, r, opaca = 1, giro = 0) {
   g.rotate(-giro); g.translate(-x, -y);
   g.globalAlpha = 1;
 }
+// Fogo em volta da Suprema
+function chamas(x, y, r, t, opaca = 1) {
+  if (opaca <= 0) return;
+  g.globalAlpha = Math.min(1, opaca);
+  const brilho = g.createRadialGradient(x, y, r * .7, x, y, r * 1.7);
+  brilho.addColorStop(0, 'rgba(255,225,74,.95)'); brilho.addColorStop(.35, 'rgba(255,122,20,.75)'); brilho.addColorStop(1, 'rgba(228,71,43,0)');
+  g.fillStyle = brilho; g.beginPath(); g.arc(x, y, r * 1.7, 0, 7); g.fill();
+  // labaredas subindo
+  for (let i = 0; i < 7; i++) {
+    const px = x + (i - 3) * r * .3, alt = r * (1.45 + .35 * Math.sin(t / 55 + i * 2.1) - Math.abs(i - 3) * .16);
+    g.fillStyle = i % 2 ? '#FFE14A' : '#FF7A14';
+    g.beginPath(); g.moveTo(px - r * .24, y); g.quadraticCurveTo(px - r * .2, y - alt * .6, px + Math.sin(t / 80 + i) * r * .15, y - alt); g.quadraticCurveTo(px + r * .2, y - alt * .6, px + r * .24, y); g.fill();
+  }
+  g.globalAlpha = 1;
+}
 function aro(x, y, r, cor, grossura, opaca = 1) {
   g.globalAlpha = Math.max(0, Math.min(1, opaca)); g.strokeStyle = cor; g.lineWidth = grossura;
   g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.globalAlpha = 1;
@@ -356,14 +448,26 @@ function quadro() {
   const ataque = estado.fase === 'jogo' && estado.bola === eu;
   const alvo = ataque && alvoNaMira();
 
+  // adversário do torneio
+  if (treino) {
+    const a = T.ADVERSARIOS[adv], c = T.caixa(a, giro, V.temGiro(), vw, vh, t), p = c && naTela({ x: c.x + c.w / 2, y: c.y + c.h / 2 });
+    if (p) T.desenhar(g, a, p.x, p.y, c.h * k, t, { bola: estado.bola !== eu && !dele && estado.fase === 'jogo' ? B.imagem('minha', B.VISUAL_INICIAL) : null, fuiBem: t - bemEm < 1300 && bemEm > 0, inclina: V.temGiro() ? -R.inclinacao(giro) * Math.PI / 180 : 0 });
+    if (!p || p.x < 20 || p.x > W - 20) { // seta para o lado mais perto
+      const d = T.direcao(a, giro, V.temGiro(), vw, vh, t), l = giro[0] * d[0] + giro[3] * d[1] + giro[6] * d[2] < 0 ? -1 : 1, x = W / 2 + l * (W / 2 - 34);
+      g.fillStyle = '#FFC233'; g.strokeStyle = '#33260a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + l * 22, H * .45); g.lineTo(x - l * 14, H * .45 - 30); g.lineTo(x - l * 14, H * .45 + 30); g.closePath(); g.stroke(); g.fill();
+    }
+  }
+
   // mira: a bola escolhida já aparece no centro
   if (ataque && !minha) {
     const cheia = carga ? Math.min(1, (t - carga) / R.CARGA) : 0;
     aro(W / 2, H / 2, alvo ? 36 : 44, alvo ? '#FFC233' : '#fff', alvo ? 6 : 3);
-    bola(B.imagem(escolhida, visual), W / 2, H * .5 + 78, 24 + cheia * 8);
+    if (armada) chamas(W / 2, H * .5 + 78, 30, t);
+    if (estado.modo !== 'sorteio') bola(B.imagem(escolhida, visual), W / 2, H * .5 + 78, 24 + cheia * 8);
+    else { g.fillStyle = '#FFC233'; g.font = '44px Bungee, sans-serif'; g.textAlign = 'center'; g.fillText('?', W / 2, H * .5 + 94); }
     g.fillStyle = alvo ? '#FFC233' : '#fff'; g.beginPath(); g.arc(W / 2, H / 2, 4, 0, 7); g.fill();
     if (cheia) { g.strokeStyle = '#E4472B'; g.lineWidth = 8; g.beginPath(); g.arc(W / 2, H / 2, 48, -Math.PI / 2, -Math.PI / 2 + cheia * Math.PI * 2); g.stroke(); }
-    const c = alvo && naTela(R.projetar(giro, R.raio(visao.giro, alvo.x + alvo.w / 2, alvo.y + alvo.h / 2, vw, vh), vw, vh));
+    const c = alvo && naTela(R.projetar(giro, R.raio(olhar().giro, alvo.x + alvo.w / 2, alvo.y + alvo.h / 2, vw, vh), vw, vh));
     if (c) {
       // desliza até a nova posição em vez de pular a cada detecção
       const n = { x: c.x, y: c.y, w: alvo.w * k, h: alvo.h * k }, m = 1 - Math.exp(-dt / 45);
@@ -385,6 +489,7 @@ function quadro() {
       const f = (t - ini) / minha.voo, e = Math.min(1, f);
       if (!p || f < 0 || f > 1.12) return;
       const some = minha.finta ? 1 - (f - R.FIM_DA_FINTA) * 10 : 1 - (f - 1) * 8;
+      if (minha.suprema && opaca === 1) chamas(p.x, p.y + (1 - e) * (1 - e) * H * .35 - Math.sin(e * Math.PI) * 40, W * (.24 - .18 * e), t, some);
       bola(minha.arte, p.x + (minha.bola.id === 'raio' ? Math.sin(e * 15) * 50 * (1 - e) : 0),
         p.y + (1 - e) * (1 - e) * H * .35 - Math.sin(e * Math.PI) * 40, W * (.2 - .165 * e), Math.min(1, some) * opaca, e * 9);
     };
@@ -401,19 +506,20 @@ function quadro() {
       if (fi < 0 || fi > 1.25 || i < dele.toques.length) return;
       for (let j = calmo ? 0 : 3; j >= 0; j--) {
         const p = B.trajeto(tipo.id, Math.max(0, fi - j * .035));
+        if (dele.suprema && !j) chamas(x + p.dx * W * .32, y, alvoR * (.07 + .93 * p.escala) * 1.05, t, p.alfa * some * (fi > 1 ? 1 - (fi - 1) * 4 : 1));
         bola(dele.arte, x + p.dx * W * .32, y, alvoR * (.07 + .93 * p.escala), p.alfa * some * (fi > 1 ? 1 - (fi - 1) * 4 : 1) * (j ? .2 : 1), (fi - j * .035) * 6);
       }
     });
-    const perto = Math.max(0, 1 - Math.abs(t - (dele.chegadas[dele.toques.length] ?? 0)) / tipo.janela);
-    aro(x, y, alvoR, t < castigo || dele.perdeu ? '#9aa' : tipo.cor, 7 + perto * 8, some);
+    const perto = Math.max(0, 1 - Math.abs(t - (dele.chegadas[dele.toques.length] ?? 0)) / dele.janela);
+    aro(x, y, alvoR, t < castigo || dele.perdeu ? '#9aa' : dele.suprema ? '#FF8A1F' : tipo.cor, 7 + perto * 8, some);
     if (tipo.gemea && !dele.perdeu) for (let i = 0; i < 2; i++) { g.fillStyle = i < dele.toques.length ? tipo.cor : 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(x - 16 + i * 32, y + alvoR + 28, 9, 0, 7); g.fill(); }
 
     if (dele.finta && f >= R.FIM_DA_FINTA) {
-      if (dele.toques.length) { castigo = t + R.CASTIGO_FINTA; recado('Era finta!', 'Você não agarra por 3 segundos', 1100); sons.pancada(); vibrar(120); }
+      if (dele.toques.length) { castigo = t + R.CASTIGO_FINTA; recado('Era finta!', 'Você não agarra por 3 segundos', 1100); sons.pancada(); vibrar(120); falar('finta'); }
       else recado('Era finta!', '', 500);
       dele = undefined;
-    } else if (dele.impacto && (dele.perdeu || R.agarrar(dele.toques, dele.chegadas, tipo.janela, t).fim)) {
-      mudar(dele.noAlvo ? 'queimou' : 'desviou');
+    } else if (dele.impacto && (dele.perdeu || R.agarrar(dele.toques, dele.chegadas, dele.janela, t).fim)) {
+      mudar(dele.noAlvo ? 'queimou' : 'desviou', { raspou: dele.raspou, suprema: dele.suprema });
     } else if (t > ini + voo + 6000) dele = undefined;
   }
 
@@ -433,17 +539,21 @@ function quadro() {
     if (estado.fase === 'fim') recado('', '', 0);
     else if (!treino && t - ultimoSinal > 5000) recado('Sem sinal', 'Esperando ' + rival.nome + ' voltar', 300);
     else if (visao.erro) recado('Câmera travou', 'Feche e abra o jogo de novo', 300);
-    else if (ataque && !minha) recado(t < liberaEm ? 'A bola é sua' : alvo ? 'Na mira' : 'Mire no corpo', t < liberaEm ? '' : estado.turbo === eu ? 'Turbinada!' : falta <= 3 ? falta + ' segundos' : '', 0);
+    else if (ataque && !minha) recado(t < liberaEm ? 'A bola é sua' : alvo ? 'Na mira' : treino ? 'Mire nele' : 'Mire no corpo', t < liberaEm ? '' : estado.turbo === eu ? 'Turbinada!' : falta <= 3 ? falta + ' segundos' : '', 0);
     else if (!ataque && !dele) recado(t < castigo ? 'Só desvie!' : 'Defenda', '', 0);
     else recado('', '', 0);
   }
   const pode = minhaVez() && !!alvo, cheia = !!carga && t - carga >= R.CARGA;
-  if (mudou('ataque', ataque)) { $('botoes').style.visibility = ataque ? 'visible' : 'hidden'; }
+  if (mudou('ataque', ataque)) $('botoes').style.visibility = ataque ? 'visible' : 'hidden';
+  const podeZoar = !ataque && !dele && estado.fase === 'jogo';
+  if (mudou('zoeira', podeZoar)) $('zoeira').style.visibility = podeZoar ? 'visible' : 'hidden';
   if (mudou('pode', pode)) $('arremessar').style.opacity = pode ? 1 : .55;
   if (mudou('finta', !pode || fintou)) $('fintar').disabled = !pode || fintou;
   if (mudou('carga', carga ? Math.min(1, (t - carga) / R.CARGA) : 0)) $('arremessar').style.setProperty('--carga', ultimos.carga);
   if (mudou('forte', cheia)) $('arremessar').classList.toggle('forte', cheia);
-  if (mudou('tecnico', `detecção ${visao.ms} ms (${visao.tipo}) · ${V.temGiro() ? 'giro ok' : 'sem giro'}`)) $('estado').textContent = ultimos.tecnico;
+  if (mudou('tecnico', (treino ? '' : `detecção ${visao.ms} ms (${visao.tipo}) · `) + (V.temGiro() ? 'giro ok' : 'sem giro'))) $('estado').textContent = ultimos.tecnico;
+  const [grande, pequeno] = recadoAtual.split('|');
+  clipe.capturar(video, tela, { eu: $('eu').textContent, ele: rival?.nome || '', placar: $('rounds').textContent, recado: grande, pequeno }, t);
 }
 let caixa;
 requestAnimationFrame(quadro);
@@ -457,7 +567,35 @@ setInterval(() => {
 
 // ---------- botões ----------
 $('criar').onclick = () => preparar('criar');
-$('treinar').onclick = () => preparar('treino');
+$('treinar').onclick = () => { pintarTorneio(); mostrar('torneio'); $('torneio').scrollTop = 0; };
+$('fecharTorneio').onclick = () => mostrar('inicio');
+function pintarTorneio() {
+  const venceu = ler('queimadaTorneio', 0);
+  $('adversarios').replaceChildren(...T.ADVERSARIOS.map((a, i) => {
+    const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('span'), n = document.createElement('b');
+    c.width = 132; c.height = 168;
+    b.disabled = i > venceu; if (b.disabled) c.style.filter = 'brightness(0)';
+    T.desenhar(c.getContext('2d'), a, 66, 88, 150, 0, {});
+    n.textContent = a.nome; s.append(n, b.disabled ? 'Vença o anterior para liberar.' : i < venceu ? a.frase + ' Vencido!' : a.frase);
+    b.append(c, s); b.onclick = () => { adv = i; preparar('treino'); };
+    return b;
+  }));
+}
+$('moral').onclick = () => { if (moral >= R.MORAL_CHEIA) { armada = !armada; pintarMoral(); vibrar(30); } };
+$('zoeira').replaceChildren(...ZOEIRAS.map((z, i) => {
+  const b = document.createElement('button'); b.textContent = z;
+  b.onclick = () => { if (agora() - ultimaZoada < 1200) return; ultimaZoada = agora(); canal?.enviar({ t: 'zoa', i }); recado(z, '', 600); };
+  return b;
+}));
+let calado = ler('queimadaMudo', false);
+function pintarSom() { $('som').textContent = calado ? 'Som desligado' : 'Som ligado'; silenciar(calado); }
+$('som').onclick = () => { calado = !calado; gravar('queimadaMudo', calado); pintarSom(); };
+pintarSom();
+$('postarLance').onclick = () => clipe.postar(clipe.lance().blob, 'Olha esse lance na Queimada');
+$('postarPlacar').onclick = async () => clipe.postar(await clipe.cartao({
+  titulo: estado.vencedor === eu ? 'Vitória!' : 'Quero revanche', eu: meuNome(), ele: rival.nome, placar: $('rounds').textContent,
+  numeros: [['Queimou', conta.queimou], ['Agarrou', conta.agarrou], ['Perfeitas', conta.perfeitas], ['Desviou', conta.desviou]],
+  patente: nomePatente(R.patente(pontos())), bola: B.imagem('minha', visual) }), 'Vem de Queimada');
 $('entrar').onclick = () => /^[a-z]{4}$/i.test($('codigo').value.trim()) ? preparar('entrar') : erro('O código da sala tem 4 letras.');
 $('cancelar').onclick = $('sair').onclick = $('sairFim').onclick = sair;
 $('convidar').onclick = async () => {
@@ -468,6 +606,7 @@ $('convidar').onclick = async () => {
   } catch {}
 };
 $('revanche').onclick = () => {
+  if (treino) { adv = proximoAdv; return comecarTreino(); }
   queroRevanche = true;
   $('revanche').disabled = true; $('revanche').textContent = 'Esperando ' + rival.nome;
   canal.enviar({ t: 'revanche' });
@@ -517,9 +656,10 @@ $('especiais').onclick = e => {
 $('abrirBolas').onclick = () => { mostrar('vestiario'); $('vestiario').scrollTop = 0; };
 $('fecharBolas').onclick = () => mostrar('inicio');
 document.fonts.load('100px Bungee').finally(pintarVestiario);
-$('jogo').addEventListener('pointerdown', e => { if (!e.target.closest('#sair, #mao')) tocar(); });
+pintarHistorico();
+$('jogo').addEventListener('pointerdown', e => { if (!e.target.closest('#sair, #som, #mao, #moral')) tocar(); });
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { navigator.wakeLock?.request('screen').catch(() => {}); video.play().catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { batida(false); clipe.parar(); } if (!document.hidden) { navigator.wakeLock?.request('screen').catch(() => {}); video.play().catch(() => {}); } });
 
 try { $('nome').value = localStorage.queimadaNome || ''; } catch {}
 const convite = new URLSearchParams(location.search).get('sala');
